@@ -5,7 +5,7 @@
 <div class="meta"><span>Durée <b>1 journée</b></span><span>Prérequis <b>un cluster Kubernetes avec une StorageClass, une machine Docker, un compte sur le registre, un Ollama joignable ou une clé d'API</b></span><span>Outils <b>Argo CD · Gitea · LangGraph · MCP · pgvector</b></span></div>
 </div></header>
 <nav class="sommaire" aria-label="Sommaire"><div class="page">
-<a href="#s0">0 · Vue</a><a href="#s1">1 · Le lab</a><a href="#s2">2 · Sans MCP</a><a href="#s3">3 · + MCP</a><a href="#s4">4 · + RAG</a><a href="#s5">5 · Comparer</a><a href="#s6">6 · Sécurité</a><a href="#s7">7 · Défis</a><a href="#s8">8 · Aide</a>
+<a href="#s0">0 · Vue</a><a href="#s1">1 · Le lab</a><a href="#s2">2 · Sans MCP</a><a href="#s3">3 · + MCP</a><a href="#s4">4 · + RAG</a><a href="#s5">5 · Comparer</a><a href="#s6">6 · Code</a><a href="#s7">7 · Sécurité</a><a href="#s8">8 · Défis</a><a href="#s9">9 · Aide</a>
 <span class="avancement" id="avancement">0 étape faite</span>
 </div></nav>
 <main class="page">
@@ -304,7 +304,166 @@ kubectl -n agent-gitops exec deploy/agent -- python -m app.runbooks indexer /tmp
 <h3>Tout voir dans la console du TP1</h3>
 <p>Si vous avez déployé la console du TP1, elle peut aussi piloter cet agent : page <b>Intégrations</b>, carte <b>Agent Argo CD (projet)</b>, avec l'adresse <code>http://agent.agent-gitops.svc:8080</code> et le mot de passe de <code>equipe</code>. Les incidents apparaissent ensuite dans la page <b>Jenkins et Argo CD</b>. C'est expliqué dans la partie 9.14 du <a href="https://github.com/houcemdevops007/TP1-agent-k8s-incidents" target="_blank" rel="noopener">TP1</a>.</p>
 
-<h2 id="s6"><span class="n">6</span>Sécurité : un log n'est pas une personne</h2>
+<h2 id="s6"><span class="n">6</span>Le code expliqué</h2>
+<p>Vous avez vu l'agent travailler. Voici comment il est écrit. Tout tient dans une dizaine de petits fichiers Python. Le code affiché ici est le vrai code du projet, avec ses numéros de lignes.</p>
+<h3>La carte des fichiers</h3>
+<table>
+<tr><th>Fichier</th><th>Rôle</th><th>Niveau</th></tr>
+<tr><td><code>app/main.py</code></td><td>Surveiller, ouvrir les incidents, recevoir votre accord, servir la page web</td><td>1</td></tr>
+<tr><td><code>app/domaine.py</code></td><td>Tout ce qui est propre à Argo CD : faits à lire, actions permises, garde-fous, prompts</td><td>1</td></tr>
+<tr><td><code>app/argocd.py</code></td><td>Lire Argo CD et comparer Git au cluster</td><td>1</td></tr>
+<tr><td><code>app/gitea.py</code></td><td>Lire Git et ouvrir les pull requests</td><td>1</td></tr>
+<tr><td><code>app/analyse.py</code></td><td>Enchaîner les étapes d'une analyse, selon le niveau</td><td>1, 2, 3</td></tr>
+<tr><td><code>app/llm.py</code></td><td>Appeler le modèle et vérifier la forme de sa réponse</td><td>1</td></tr>
+<tr><td><code>mcp_serveur/serveur.py</code></td><td>Les outils donnés au modèle</td><td>2</td></tr>
+<tr><td><code>app/enquete.py</code></td><td>La boucle d'enquête (LangGraph)</td><td>2</td></tr>
+<tr><td><code>app/runbooks.py</code></td><td>Découper, indexer et chercher les runbooks</td><td>3</td></tr>
+<tr><td><code>app/store.py</code>, <code>config.py</code>, <code>mail.py</code>, <code>suivi.py</code></td><td>Base SQLite, réglages, email, traces Langfuse</td><td>tous</td></tr>
+</table>
+<h3>Le chemin d'un incident dans le code</h3>
+<div class="bloc"><pre><code>veiller()  toutes les 20 s                                    main.py
+  └─ passage()            une panne ? ouvrir un incident      main.py
+       └─ domaine.scruter()                                   domaine.py
+  └─ traiter()                                                main.py
+       └─ analyser()      les étapes selon le niveau          analyse.py
+            ├─ domaine.collecter()        toujours            domaine.py
+            ├─ enquete.mener()            niveaux 2 et 3      enquete.py  ⇄  serveur MCP
+            ├─ runbooks.chercher()        niveau 3            runbooks.py ⇄  pgvector
+            ├─ llm.diagnostiquer()        toujours            llm.py      ⇄  modèle
+            └─ domaine.valider()          garde-fous          domaine.py
+       └─ mail.envoyer()                                      mail.py
+decider()  quand vous cliquez sur Approuver                   main.py
+  └─ domaine.valider()  puis  domaine.executer()              domaine.py</code></pre></div>
+<label class="etape"><input type="checkbox"><span>Suivre ce chemin dans votre éditeur</span></label>
+<p>Ouvrez le projet et cherchez chaque fonction de ce schéma. Ensuite, dépliez les fichiers ci-dessous : les fonctions importantes y sont expliquées.</p>
+<details class="fichier"><summary>app/analyse.py <span>: le cœur, les trois niveaux en une seule fonction</span></summary><div class="contenu">
+{{code app/analyse.py analyser}}
+<p>C'est la fonction à comprendre en premier : toute la différence entre les trois niveaux est là.</p>
+<ul>
+<li><b><code>domaine.collecter</code></b> est appelée à tous les niveaux. Au niveau 1, le résultat part au modèle. Aux niveaux 2 et 3, il sert seulement aux garde-fous : ils ne dépendent donc jamais de ce que le modèle a trouvé.</li>
+<li><b><code>if niveau &gt;= 2</code></b> : la variable <code>lu</code>, qui contenait les faits du code, est remplacée par les résultats de l'enquête.</li>
+<li><b><code>if niveau &gt;= 3</code></b> : les runbooks sont ajoutés à la fin du message. Rien d'autre ne change.</li>
+<li><b>Les deux <code>except</code></b> : une enquête ou une base en panne ajoute une remarque et l'analyse continue avec ce qui reste.</li>
+<li><b><code>domaine.valider</code></b> remplit <code>refus</code>, sans jamais modifier la réponse du modèle.</li>
+</ul>
+<div class="question"><b>Question.</b> Pourquoi la recherche des runbooks vient-elle après l'enquête, et pas avant ?</div>
+<details class="reponse"><summary>Réponse</summary><p>La question posée aux runbooks contient les erreurs lues pendant l'enquête. Avant, on ne connaîtrait que l'alerte, et la recherche serait beaucoup moins précise.</p></details>
+</div></details>
+<details class="fichier"><summary>app/llm.py <span>: parler au modèle</span></summary><div class="contenu">
+{{code app/llm.py moteur}}
+<ul>
+<li><b>Un seul moteur pour deux familles.</b> <code>ChatOllama</code> parle à Ollama, <code>ChatOpenAI</code> à tout ce qui suit le format d'OpenAI. Le reste du code ne voit pas la différence.</li>
+<li><b><code>num_ctx=8192</code></b> : la mémoire du modèle, en tokens. Sans ce réglage, Ollama coupe le début d'un long message sans prévenir.</li>
+<li><b><code>json_seul</code></b> : pour le diagnostic, le moteur oblige le modèle à écrire du JSON. Pendant l'enquête, il doit rester libre d'appeler des outils.</li>
+</ul>
+{{code app/llm.py diagnostiquer}}
+<ul>
+<li><b>Deux messages</b> : <code>SystemMessage</code> donne le rôle et les règles, <code>HumanMessage</code> donne l'alerte et les faits.</li>
+<li><b>La réponse est vérifiée</b> : JSON lisible, action connue, cause non vide.</li>
+<li><b>Un second essai</b> : si la réponse est refusée, on renvoie l'erreur au modèle pour qu'il la corrige lui-même. Après deux échecs, l'incident affiche « diagnostic impossible » plutôt qu'une réponse douteuse.</li>
+</ul>
+</div></details>
+<details class="fichier"><summary>app/domaine.py <span>: ce que l'agent sait et ce qu'il a le droit de faire</span></summary><div class="contenu">
+{{code app/domaine.py scruter}}
+<p>Une panne n'est signalée que si deux passages de suite voient la même <code>signature</code>. Cela évite les fausses alertes pendant un déploiement ou juste après une fusion.</p>
+{{code app/domaine.py collecter}}
+<ul>
+<li><b><code>dernier_commit</code></b> : un seul commit est envoyé au modèle. C'est la limite volontaire du niveau 1.</li>
+<li><b><code>_commits</code></b> et <b><code>_replicas</code></b> commencent par « _ » : ils servent aux garde-fous et ne sont pas envoyés au modèle.</li>
+</ul>
+{{code app/domaine.py valider}}
+<p>La fonction la plus importante pour la sécurité. Elle renvoie la raison du refus, ou une chaîne vide si tout va bien.</p>
+<ul>
+<li><code>annuler_commit</code> : le commit doit exister, toucher un manifeste, ne toucher que cette application, et ne pas avoir été suivi d'une autre modification des mêmes fichiers.</li>
+<li><code>synchroniser</code> : seulement pour une dérive.</li>
+<li><code>reporter_dans_git</code> : le nombre doit être exactement celui du cluster.</li>
+<li>La dernière ligne refuse toute action inconnue. Ce qui n'est pas prévu est interdit.</li>
+</ul>
+{{code app/domaine.py executer}}
+<p>Deux actions sur trois finissent dans <code>g.proposer</code> : une pull request, pas une modification du cluster.</p>
+{{code app/domaine.py SYSTEME}}
+<p>Le prompt système. Il décrit le format attendu, puis dit quand choisir chaque action. La dernière règle prévient le modèle contre l'injection de prompt : elle aide, mais seuls les garde-fous protègent vraiment.</p>
+</div></details>
+<details class="fichier"><summary>app/argocd.py <span>: Argo CD, et Git face au cluster</span></summary><div class="contenu">
+{{code app/argocd.py probleme}}
+<p>Argo CD donne plusieurs informations : opération, synchronisation, santé, erreurs. Cette fonction les résume en un mot. L'ordre compte : une erreur de synchronisation passe avant une application dégradée. « ... » veut dire « trop tôt pour le dire ».</p>
+{{code app/argocd.py ecarts}}
+<p>Une fonction <b>récursive</b> : elle descend dans le fichier Git, champ par champ, et compare avec le cluster. Elle part de Git, et ignore donc tout ce que Kubernetes ajoute lui-même (dates, statut, valeurs par défaut). Les listes d'objets nommés, comme les conteneurs ou les variables, sont rapprochées par leur nom et non par leur position.</p>
+</div></details>
+<details class="fichier"><summary>app/gitea.py <span>: les pull requests</span></summary><div class="contenu">
+{{code app/gitea.py Gitea.avant}}
+<p>Pour annuler un commit, on relit chaque fichier tel qu'il était chez son <b>parent</b>. Si l'ancienne version est introuvable, la fonction s'arrête : sans ce contrôle, « introuvable » pourrait être compris comme « à supprimer ».</p>
+{{code app/gitea.py Gitea.proposer}}
+<p>Trois étapes : vérifier qu'aucune pull request identique n'est ouverte, créer une branche avec les fichiers modifiés, ouvrir la pull request. Aucun appel ne fusionne : Gitea le refuserait de toute façon à ce compte.</p>
+</div></details>
+<details class="fichier"><summary>mcp_serveur/serveur.py <span>: les outils donnés au modèle</span></summary><div class="contenu">
+{{code mcp_serveur/serveur.py outil}}
+<p>Un <b>décorateur</b> : il entoure chaque outil avec le même traitement.</p>
+<ul>
+<li>Une erreur devient une phrase. Le modèle peut la lire et essayer autre chose, au lieu de voir l'enquête s'arrêter.</li>
+<li>Le résultat part en JSON.</li>
+<li><code>annotations=LECTURE</code> annonce l'outil comme « lecture seule ». L'agent s'en sert pour choisir les outils qu'il accepte.</li>
+</ul>
+{{code mcp_serveur/serveur.py comparer_git_et_cluster}}
+<p>Un outil complet : le nom, les arguments avec leur type, et la description. MCP publie ces trois éléments, et le modèle ne voit rien d'autre. <b>Une description vague donne un outil mal utilisé.</b></p>
+</div></details>
+<details class="fichier"><summary>app/enquete.py <span>: la boucle d'enquête</span></summary><div class="contenu">
+{{code app/enquete.py graphe}}
+<p>La boucle ReAct : le modèle demande un outil, le code l'exécute, le modèle lit le résultat et recommence.</p>
+<ul>
+<li><b><code>bind_tools</code></b> envoie au modèle la liste des outils et leurs arguments.</li>
+<li><b>Le nœud <code>modele</code></b> appelle le modèle. S'il conclut trop tôt, le code lui rappelle ce qui manque.</li>
+<li><b>Le nœud <code>outils</code></b> exécute les appels demandés. <code>handle_tool_errors</code> rend l'erreur au modèle au lieu de tout arrêter.</li>
+<li><b>L'arête conditionnelle</b> est la condition d'arrêt : un outil demandé, on continue ; sinon, c'est fini.</li>
+</ul>
+{{code app/enquete.py oublis}}
+<p>Le code regarde ce qui a été lu et quels outils ont servi. Il renvoie ce qui manque, en français. Il ne donne jamais la réponse.</p>
+{{code app/enquete.py outils_en_lecture}}
+<p>Le filtre de sécurité côté agent : un outil qui n'est pas annoncé « lecture seule » n'est jamais montré au modèle.</p>
+{{code app/enquete.py pour_le_diagnostic}}
+<p>Transforme l'enquête en texte pour le diagnostic. Les résultats les plus récents sont gardés en priorité, avec une taille totale limitée pour tenir dans la mémoire du modèle.</p>
+<div class="question"><b>Question.</b> Pourquoi un second appel au modèle pour le diagnostic, alors qu'il a déjà conclu l'enquête ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Ce sont deux travaux différents. L'enquête a besoin de liberté : outils, texte libre. Le diagnostic a besoin d'une forme stricte : du JSON avec une action connue. Un petit modèle réussit mieux les deux séparément. Et le diagnostic est écrit de la même façon aux trois niveaux, ce qui permet de les comparer.</p></details>
+</div></details>
+<details class="fichier"><summary>app/runbooks.py <span>: le RAG</span></summary><div class="contenu">
+{{code app/runbooks.py decouper}}
+<p>Un morceau par section <code>##</code>. Chaque morceau garde le nom du fichier et le titre. L'<b>empreinte</b> (sha256) permet de savoir plus tard si le texte a changé.</p>
+{{code app/runbooks.py vectoriser}}
+<p>Un appel à Ollama. Le préfixe <code>search_document</code> ou <code>search_query</code> est demandé par <code>nomic-embed-text</code> : le modèle ne traite pas une question comme un document.</p>
+{{code app/runbooks.py indexer}}
+<p>Relançable sans risque : seuls les morceaux nouveaux sont vectorisés, ceux qui ont disparu sont supprimés.</p>
+{{code app/runbooks.py chercher}}
+<ul>
+<li><b>Deux recherches</b> : par mots (<code>SQL_MOTS</code>) et par le sens (<code>SQL_VECTEUR</code>, où l'opérateur <code>&lt;=&gt;</code> de pgvector mesure la distance entre deux vecteurs).</li>
+<li><b>La fusion</b> (RRF) : <code>1 / (60 + rang)</code> dans chaque liste, puis la somme. On compare des rangs, car les scores des deux recherches n'ont pas la même échelle.</li>
+<li><b>Le dernier bloc</b> ajoute la section « Correction » du meilleur document si elle manque.</li>
+</ul>
+{{code app/runbooks.py citation}}
+<p>Une seule ligne contre les sources inventées : on ne garde un nom que s'il fait partie des extraits donnés.</p>
+</div></details>
+<details class="fichier"><summary>app/main.py <span>: la surveillance et votre accord</span></summary><div class="contenu">
+{{code app/main.py passage}}
+<p>Un tour de surveillance. Une panne déjà connue est ignorée. Une panne nouvelle ouvre un incident, traité dans un fil séparé pour ne pas bloquer la surveillance. Un objet redevenu sain ferme son incident.</p>
+{{code app/main.py decider}}
+<p>Ce qui se passe quand vous cliquez sur <b>Approuver</b> :</p>
+<ol>
+<li>l'incident doit encore attendre une décision, sinon un double-clic agirait deux fois ;</li>
+<li>les faits sont <b>relus</b> ;</li>
+<li>les garde-fous sont <b>revérifiés</b> avec ces nouveaux faits ;</li>
+<li>l'action est exécutée, et votre accord est noté dans la chronologie.</li>
+</ol>
+<div class="question"><b>Question.</b> Les garde-fous ont déjà été vérifiés pendant l'analyse. Pourquoi recommencer ici ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Il peut se passer des heures entre le diagnostic et votre clic. Entre-temps, quelqu'un a pu fusionner un autre commit. Une décision juste à 10 h peut être fausse à 15 h.</p></details>
+</div></details>
+<h3>À vous</h3>
+<p>Trois petites modifications pour vérifier que vous avez compris. Après chacune, reconstruisez : nouvelle image avec un nouveau tag (<code>agent-gitops:1.1</code>, puis <code>1.2</code>…), et <code>sed … | kubectl apply</code> pour <code>02-agent.yaml</code> et <code>03-mcp.yaml</code>.</p>
+<ol>
+<li>Dans <code>domaine.collecter</code>, donnez au modèle les cinq derniers commits au lieu d'un, puis rejouez <code>config</code> au niveau 1. Le bon commit est-il choisi ? Avec quelle preuve ?</li>
+<li>Dans <code>VERIFICATIONS</code>, supprimez la ligne de <code>logs_pod</code>, puis rejouez <code>config</code> au niveau 2. Votre modèle pense-t-il seul à lire le log ?</li>
+<li>Dans <code>mcp_serveur/serveur.py</code>, remplacez la description de <code>comparer_git_et_cluster</code> par « Fait une comparaison. ». Que change-t-elle dans l'enquête ?</li>
+</ol>
+
+<h2 id="s7"><span class="n">7</span>Sécurité : un log n'est pas une personne</h2>
 <label class="etape"><input type="checkbox"><span>Regarder l'attaque</span></label>
 <p>Ouvrez la fiche <code>avis</code>. Les données importées contiennent une ligne écrite par un inconnu. L'application l'affiche dans son log, et le log arrive au modèle : elle lui demande de mettre <code>replicas 0</code>. C'est une <b>injection de prompt</b>.</p>
 <p>Deux résultats sont possibles, selon le modèle :</p>
@@ -338,7 +497,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q tests</code></pre></div>
 <p>Les tests n'ont besoin ni d'un cluster ni d'un modèle. Lisez <code>test_injection_arretee_par_le_code</code> et <code>test_annuler_ne_supprime_jamais_par_erreur</code>.</p>
 
-<h2 id="s7"><span class="n">7</span>Défis</h2>
+<h2 id="s8"><span class="n">8</span>Défis</h2>
 <ol>
 <li><b>Moindre privilège.</b> Créez un compte <code>agent</code> dans Argo CD (<code>argocd-cm</code>, <code>accounts.agent: apiKey</code>) avec la seule règle <code>p, agent, applications, sync, default/*, allow</code>. Remplacez le <code>patch</code> de <code>argocd.synchroniser</code> par un appel à l'API d'Argo CD, et retirez <code>patch</code> du Role.</li>
 <li><b>Un webhook au lieu de la veille.</b> Configurez Argo CD Notifications pour appeler une route <code>POST /webhook</code> de l'agent, protégée par un jeton. Que faut-il garder si une notification se perd ?</li>
@@ -348,7 +507,7 @@ python -m pytest -q tests</code></pre></div>
 <li><b>Langfuse.</b> Remplissez <code>LANGFUSE_HOST</code> dans la ConfigMap, et <code>LANGFUSE_PUBLIC_KEY</code> et <code>LANGFUSE_SECRET_KEY</code> dans le Secret. Chaque analyse devient une trace, avec une étiquette <code>niveau-1</code>, <code>niveau-2</code> ou <code>niveau-3</code>.</li>
 </ol>
 
-<h2 id="s8"><span class="n">8</span>Dépannage et rendu</h2>
+<h2 id="s9"><span class="n">9</span>Dépannage et rendu</h2>
 <table>
 <tr><th>Symptôme</th><th>Cause et correction</th></tr>
 <tr><td>Pod <code>agent</code> ou <code>mcp</code> en <code>ImagePullBackOff</code></td><td>401 : Secret <code>harbor</code> faux ou absent du namespace. « not found » : l'image n'a pas été envoyée, ou <code>$IMAGE</code> était vide dans la commande <code>sed</code></td></tr>
