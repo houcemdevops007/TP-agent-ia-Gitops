@@ -139,6 +139,8 @@ def valider(action: str, parametres: dict, faits: dict) -> str:
                 return f"{', '.join(commun)} a été modifié depuis par {plus_recent['commit']} : à annuler à la main"
         return ""
     if action == "synchroniser":
+        if not faits["_probleme"]:
+            return "l'application est déjà Synced et Healthy : rien à faire"
         return "" if faits["_probleme"] == "dérive" else "synchroniser ne corrige qu'une dérive : ici, l'erreur est dans Git"
     if action == "reporter_dans_git":
         reel, n = faits["_replicas"]["cluster"], str(parametres.get("replicas", ""))
