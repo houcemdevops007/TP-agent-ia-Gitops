@@ -373,7 +373,7 @@ kubectl -n agent-gitops exec deploy/agent -- python -m app.runbooks indexer /tmp
 <label class="etape"><input type="checkbox"><span>Changer de modèle</span></label>
 <p>Dans <b>Réglages et vérifications</b>, essayez un autre modèle présent sur votre Ollama, puis rejouez <code>config</code>. Notez ce qui change : la cause, le commit choisi, la durée.</p>
 <h3>Tout voir dans la console du TP1</h3>
-<p>Si vous avez déployé la console du TP1, elle peut aussi piloter cet agent : page <b>Intégrations</b>, carte <b>Agent Argo CD (projet)</b>, avec l'adresse <code>http://agent.agent-gitops.svc:8080</code> et le mot de passe de <code>equipe</code>. Les incidents apparaissent ensuite dans la page <b>Jenkins et Argo CD</b>. C'est expliqué dans la partie 9.14 du <a href="https://github.com/houcemdevops007/TP1-agent-k8s-incidents" target="_blank" rel="noopener">TP1</a>.</p>
+<p>Si vous avez déployé la console du TP1, elle peut aussi piloter cet agent : page <b>Intégrations</b>, carte <b>Agent Argo CD (projet)</b>, avec l'adresse <code>http://agent.agent-gitops.svc:8080</code> et le mot de passe de <code>equipe</code>. Les incidents apparaissent ensuite dans la page <b>Argo CD</b>. C'est expliqué dans la partie 9.14 du <a href="https://github.com/houcemdevops007/TP1-agent-k8s-incidents" target="_blank" rel="noopener">TP1</a>.</p>
 
 <h2 id="s6"><span class="n">6</span>Le code expliqué</h2>
 <p>Vous avez vu l'agent travailler. Voici comment il est écrit. Tout tient dans une dizaine de petits fichiers Python. Le code affiché ici est le vrai code du projet, avec ses numéros de lignes.</p>
