@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-label="Les trois niveaux de l'agent" font-family="Segoe UI, Arial, sans-serif"><defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6660"/></marker></defs><rect width="1000" height="560" fill="#fff"/>
+<text x="20" y="34" font-size="18" font-weight="700" fill="#0b6e4f">Niveau 1, sans MCP</text>
+<text x="20" y="56" font-size="14" font-weight="400" fill="#5b6660">Le code choisit les faits</text>
+<rect x="250" y="12" width="180" height="64" rx="6" fill="#fff" stroke="#aab4ad" stroke-width="1.5"/>
+<text x="340.0" y="39" text-anchor="middle" font-size="17" font-weight="600" fill="#1d2521">Le code lit</text>
+<text x="340.0" y="60" text-anchor="middle" font-size="14" fill="#5b6660">Argo CD, dernier commit</text>
+<path d="M430 44L500 44" stroke="#5b6660" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<text x="20" y="144" font-size="18" font-weight="700" fill="#0b6e4f">Niveau 2, + MCP</text>
+<text x="20" y="166" font-size="14" font-weight="400" fill="#5b6660">Le modèle cherche les faits</text>
+<rect x="250" y="122" width="180" height="64" rx="6" fill="#e3f1ea" stroke="#0b6e4f" stroke-width="1.5"/>
+<text x="340.0" y="149" text-anchor="middle" font-size="17" font-weight="600" fill="#1d2521">Le modèle enquête</text>
+<text x="340.0" y="170" text-anchor="middle" font-size="14" fill="#5b6660">boucle LangGraph</text>
+<path d="M340 186L340 226" stroke="#5b6660" stroke-width="2" fill="none" marker-end="url(#p)" marker-start="url(#p)"/>
+<rect x="250" y="228" width="180" height="64" rx="6" fill="#e3f1ea" stroke="#0b6e4f" stroke-width="1.5"/>
+<text x="340.0" y="255" text-anchor="middle" font-size="17" font-weight="600" fill="#1d2521">Serveur MCP</text>
+<text x="340.0" y="276" text-anchor="middle" font-size="14" fill="#5b6660">9 outils, lecture seule</text>
+<path d="M430 154L500 154" stroke="#5b6660" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<text x="20" y="344" font-size="18" font-weight="700" fill="#0b6e4f">Niveau 3, + RAG</text>
+<text x="20" y="366" font-size="14" font-weight="400" fill="#5b6660">Il lit aussi vos règles</text>
+<rect x="250" y="322" width="180" height="64" rx="6" fill="#fff" stroke="#aab4ad" stroke-width="1.5"/>
+<text x="340.0" y="360" text-anchor="middle" font-size="17" font-weight="600" fill="#1d2521">Enquête du niveau 2</text>
+<rect x="250" y="404" width="180" height="64" rx="6" fill="#e3f1ea" stroke="#0b6e4f" stroke-width="1.5"/>
+<text x="340.0" y="431" text-anchor="middle" font-size="17" font-weight="600" fill="#1d2521">Runbooks</text>
+<text x="340.0" y="452" text-anchor="middle" font-size="14" fill="#5b6660">pgvector, 3 extraits</text>
+<path d="M430 354L500 354" stroke="#5b6660" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<path d="M430 436L500 436" stroke="#5b6660" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<path d="M500 12V468" stroke="#0b6e4f" stroke-width="3"/>
+<path d="M500 240L545 240" stroke="#5b6660" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<rect x="550" y="208" width="170" height="64" rx="6" fill="#0b6e4f" stroke="#0b6e4f" stroke-width="1.5"/>
+<text x="635.0" y="235" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">Diagnostic</text>
+<text x="635.0" y="256" text-anchor="middle" font-size="14" fill="#e3f1ea">le modèle, en JSON</text>
+<path d="M720 240L775 240" stroke="#5b6660" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<rect x="780" y="208" width="200" height="64" rx="6" fill="#fff" stroke="#aab4ad" stroke-width="1.5"/>
+<text x="880.0" y="235" text-anchor="middle" font-size="17" font-weight="600" fill="#1d2521">Garde-fous</text>
+<text x="880.0" y="256" text-anchor="middle" font-size="14" fill="#5b6660">le code vérifie</text>
+<path d="M880 272L880 316" stroke="#5b6660" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<rect x="780" y="320" width="200" height="64" rx="6" fill="#fff" stroke="#aab4ad" stroke-width="1.5"/>
+<text x="880.0" y="347" text-anchor="middle" font-size="17" font-weight="600" fill="#1d2521">Accord humain</text>
+<text x="880.0" y="368" text-anchor="middle" font-size="14" fill="#5b6660">email, page web</text>
+<path d="M880 384L880 420" stroke="#5b6660" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<rect x="780" y="424" width="200" height="64" rx="6" fill="#fff" stroke="#aab4ad" stroke-width="1.5"/>
+<text x="880.0" y="451" text-anchor="middle" font-size="17" font-weight="600" fill="#1d2521">Git ou Argo CD</text>
+<text x="880.0" y="472" text-anchor="middle" font-size="14" fill="#5b6660">une seule action</text>
+<path d="M20 500H980" stroke="#dfe3dc" stroke-width="1.5"/>
+<text x="20" y="532" font-size="16" font-weight="400" fill="#1d2521">À droite du trait vert, rien ne change d'un niveau à l'autre : même modèle, mêmes garde-fous, même accord humain.</text>
+</svg>

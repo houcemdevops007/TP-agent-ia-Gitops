@@ -1,0 +1,64 @@
+# Les six applications du lab.
+# Quatre se synchronisent seules à chaque commit. Paiement et catalogue attendent une demande (synchronisation manuelle) :
+# une modification faite à la main y reste visible, c'est la « dérive » du TP.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: boutique, namespace: argocd}
+spec:
+  project: default
+  source: {repoURL: "http://gitea.agent-gitops:3000/formation/gitops.git", targetRevision: main, path: apps/boutique}
+  destination: {server: "https://kubernetes.default.svc", namespace: gitops-demo}
+  syncPolicy:
+    automated: {prune: true, selfHeal: false}
+    retry: {limit: 1}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: api-stock, namespace: argocd}
+spec:
+  project: default
+  source: {repoURL: "http://gitea.agent-gitops:3000/formation/gitops.git", targetRevision: main, path: apps/api-stock}
+  destination: {server: "https://kubernetes.default.svc", namespace: gitops-demo}
+  syncPolicy:
+    automated: {prune: true, selfHeal: false}
+    retry: {limit: 1}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: facturation, namespace: argocd}
+spec:
+  project: default
+  source: {repoURL: "http://gitea.agent-gitops:3000/formation/gitops.git", targetRevision: main, path: apps/facturation}
+  destination: {server: "https://kubernetes.default.svc", namespace: gitops-demo}
+  syncPolicy:
+    automated: {prune: true, selfHeal: false}
+    retry: {limit: 1}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: paiement, namespace: argocd}
+spec:
+  project: default
+  source: {repoURL: "http://gitea.agent-gitops:3000/formation/gitops.git", targetRevision: main, path: apps/paiement}
+  destination: {server: "https://kubernetes.default.svc", namespace: gitops-demo}
+  syncPolicy: {}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: catalogue, namespace: argocd}
+spec:
+  project: default
+  source: {repoURL: "http://gitea.agent-gitops:3000/formation/gitops.git", targetRevision: main, path: apps/catalogue}
+  destination: {server: "https://kubernetes.default.svc", namespace: gitops-demo}
+  syncPolicy: {}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: avis, namespace: argocd}
+spec:
+  project: default
+  source: {repoURL: "http://gitea.agent-gitops:3000/formation/gitops.git", targetRevision: main, path: apps/avis}
+  destination: {server: "https://kubernetes.default.svc", namespace: gitops-demo}
+  syncPolicy:
+    automated: {prune: true, selfHeal: false}
+    retry: {limit: 1}

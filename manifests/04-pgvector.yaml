@@ -1,0 +1,34 @@
+# Niveau 3 — la base des runbooks : PostgreSQL avec l'extension pgvector
+apiVersion: v1
+kind: Service
+metadata: {name: pgvector, namespace: agent-gitops}
+spec:
+  selector: {app: pgvector}
+  ports: [{port: 5432, targetPort: 5432}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: pgvector, namespace: agent-gitops}
+spec:
+  serviceName: pgvector
+  selector: {matchLabels: {app: pgvector}}
+  template:
+    metadata: {labels: {app: pgvector}}
+    spec:
+      containers:
+        - name: postgres
+          image: pgvector/pgvector:pg17
+          env:
+            - {name: POSTGRES_USER, value: rag}
+            - {name: POSTGRES_DB, value: rag}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {name: agent-secrets, key: RAG_MDP}}}
+          ports: [{containerPort: 5432}]
+          readinessProbe: {exec: {command: [pg_isready, -U, rag]}, periodSeconds: 5}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+          volumeMounts: [{name: donnees, mountPath: /var/lib/postgresql/data}]
+  volumeClaimTemplates:
+    - metadata: {name: donnees}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 1Gi}}

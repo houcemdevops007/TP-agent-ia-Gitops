@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projet : un agent IA pour Argo CD</title>
+<style>
+:root{--fond:#f6f7f4;--papier:#fff;--encre:#1d2521;--doux:#5b6660;--trait:#dfe3dc;--vert:#0b6e4f;--vert-clair:#e3f1ea;--rouge:#b42318;--rouge-clair:#fdecea;--ambre:#9a6700;--ambre-clair:#fff4d6;--code:#16201b}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.6 "Source Sans 3","Segoe UI",system-ui,sans-serif}
+header.tete{background:var(--code);color:#e8efe9;padding:48px 24px 40px}
+.tete .cadre,.page{max-width:900px;margin:0 auto}
+.tete small{color:#8fd3b3;font-weight:600;letter-spacing:.02em}
+.tete h1{font-size:2.3rem;line-height:1.15;margin:.3em 0 .4em}
+.tete p{max-width:68ch;color:#c4d0c8;margin:0}
+.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:#c4d0c8;font-size:.95rem}
+.meta b{color:#fff}
+nav.sommaire{position:sticky;top:0;z-index:5;background:var(--papier);border-bottom:1px solid var(--trait)}
+nav.sommaire .page{display:flex;gap:4px;overflow-x:auto;padding:8px 24px;align-items:center}
+nav.sommaire a{white-space:nowrap;color:var(--doux);text-decoration:none;padding:4px 10px;border-radius:4px;font-size:.92rem}
+nav.sommaire a:hover,nav.sommaire a:focus-visible{background:var(--vert-clair);color:var(--vert)}
+.avancement{margin-left:auto;font-size:.85rem;color:var(--doux);white-space:nowrap;padding-left:12px}
+.page{padding:8px 24px 80px}
+h2,h3{scroll-margin-top:56px}
+h2{font-size:1.6rem;margin:2.4em 0 .5em;padding-top:.6em;border-top:2px solid var(--encre);display:flex;gap:.5em;align-items:baseline}
+h2 .n{font-variant-numeric:tabular-nums;color:var(--vert)}
+h3{font-size:1.15rem;margin:1.8em 0 .4em}
+p,li{max-width:74ch}
+code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:#eceee8;padding:.1em .35em;border-radius:3px}
+.bloc{position:relative;margin:12px 0 18px}
+pre{margin:0;background:var(--code);color:#dbe7df;padding:16px 18px;border-radius:6px;overflow-x:auto;font:13.5px/1.55 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.copier{position:absolute;top:8px;right:8px;background:#2c3a33;color:#dbe7df;border:0;border-radius:4px;padding:4px 10px;font-size:.8rem;cursor:pointer}
+.copier:hover,.copier:focus-visible{background:var(--vert);outline:none}
+.etape{display:flex;gap:10px;align-items:flex-start;margin:22px 0 4px;font-weight:600}
+.etape input{width:18px;height:18px;margin-top:4px;accent-color:var(--vert);flex:none}
+.etape.fait span{color:var(--doux);text-decoration:line-through}
+.note,.attention,.question{border-left:4px solid var(--vert);background:var(--vert-clair);padding:12px 16px;margin:16px 0;border-radius:0 4px 4px 0}
+.attention{border-color:var(--ambre);background:var(--ambre-clair)}
+.question{border-color:var(--encre);background:var(--papier)}
+details.reponse{margin:-8px 0 16px;padding:0 16px 8px;background:var(--papier);border-left:4px solid var(--encre)}
+details.reponse summary{cursor:pointer;color:var(--vert);font-weight:600}
+table{border-collapse:collapse;width:100%;margin:14px 0;background:var(--papier);font-size:.95rem}
+th,td{overflow-wrap:anywhere;text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--trait)}
+th{background:#eef0eb}
+.schema{background:var(--papier);border:1px solid var(--trait);border-radius:6px;padding:16px;overflow-x:auto}
+.schema pre{background:none;color:var(--encre);padding:0}
+figure.schema{margin:16px 0;padding:8px}
+figure.schema{overflow-x:auto}figure.schema img{display:block;width:100%;min-width:640px;height:auto}
+details.fichier{margin:10px 0 18px;border:1px solid var(--trait);border-radius:6px;background:var(--papier)}
+details.fichier summary{cursor:pointer;padding:12px 16px;font-weight:600;font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.95rem}
+details.fichier summary span{font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;font-weight:400;color:var(--doux)}
+details.fichier[open] summary{border-bottom:1px solid var(--trait)}
+details.fichier .contenu{padding:4px 16px 16px}
+.role{background:var(--vert-clair);padding:10px 14px;border-radius:4px}
+.morceau{margin:22px 0 0;padding-top:14px;border-top:1px dashed var(--trait)}
+.morceau:first-of-type{border-top:0}
+.lignes{font-size:.82rem;color:var(--doux);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.morceau .bloc{margin:0 0 10px}
+.explication p:first-child{margin-top:0}
+.explication pre{background:#eef0eb;color:var(--encre);padding:10px 12px;font-size:12.5px}
+.rappels{background:var(--papier);border:1px solid var(--trait);border-radius:6px;padding:4px 16px 8px;margin:16px 0}
+.rappels h4{margin:12px 0 0;font-size:1rem}
+.signature{margin-top:60px;padding-top:16px;border-top:1px solid var(--trait);color:var(--doux);font-size:.92rem}
+:focus-visible{outline:2px solid var(--vert);outline-offset:2px}
+@media (max-width:600px){table{font-size:.85rem}th,td{padding:6px 5px}td code{overflow-wrap:anywhere;padding:0 .15em}.tete h1{font-size:1.7rem}h2{font-size:1.35rem}}
+@media print{nav.sommaire,.copier{display:none}details.fichier{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="tete"><div class="cadre">
+<small>Formation IA agentique · Projet de synthèse</small>
+<h1>Un agent IA pour Argo CD, en trois niveaux</h1>
+<p>Une application gérée par Argo CD tombe en panne ou s'écarte de Git. L'agent trouve la cause et propose une correction dans Git, sous forme de pull request. Vous le construisez en trois étapes : sans MCP, avec MCP, puis avec le RAG.</p>
+<div class="meta"><span>Durée <b>1 journée</b></span><span>Prérequis <b>un cluster Kubernetes avec une StorageClass, une machine Docker, un compte sur le registre, un Ollama joignable ou une clé d'API</b></span><span>Outils <b>Argo CD · Gitea · LangGraph · MCP · pgvector</b></span></div>
+</div></header>
+<nav class="sommaire" aria-label="Sommaire"><div class="page">
+<a href="#s0">0 · Vue</a><a href="#s1">1 · Le lab</a><a href="#s2">2 · Sans MCP</a><a href="#s3">3 · + MCP</a><a href="#s4">4 · + RAG</a><a href="#s5">5 · Comparer</a><a href="#s6">6 · Sécurité</a><a href="#s7">7 · Défis</a><a href="#s8">8 · Aide</a>
+<span class="avancement" id="avancement">0 étape faite</span>
+</div></nav>
+<main class="page">
+
+<h2 id="s0"><span class="n">0</span>Vue d'ensemble : un seul agent, trois niveaux</h2>
+<p>Ce projet résume les TP 1, 2 et 3, appliqués au GitOps. L'agent est <b>le même programme</b> du début à la fin. Seule change la façon dont il obtient ses informations.</p>
+<figure class="schema"><img src="assets/trois-niveaux.svg" alt="Niveau 1 : le code lit les faits. Niveau 2 : le modèle enquête avec le serveur MCP. Niveau 3 : il lit aussi les runbooks. Ensuite, toujours : diagnostic, garde-fous, accord humain, action."></figure>
+<table>
+<tr><th></th><th>Niveau 1, sans MCP</th><th>Niveau 2, + MCP</th><th>Niveau 3, + RAG</th></tr>
+<tr><td>Qui choisit les faits ?</td><td>Votre code, à l'avance</td><td>Le modèle, pendant l'enquête</td><td>Le modèle, plus vos documents</td></tr>
+<tr><td>Ce que le modèle reçoit</td><td>L'état Argo CD et le dernier commit</td><td>Les résultats des outils qu'il a appelés</td><td>La même chose, plus 3 ou 4 extraits de runbooks</td></tr>
+<tr><td>Ce qui lui manque</td><td>Les logs, les diffs, les autres commits</td><td>Les règles de votre équipe</td><td>Rien, si le runbook existe et est juste</td></tr>
+<tr><td>Lien avec la formation</td><td>TP1</td><td>TP2</td><td>TP3</td></tr>
+</table>
+<h3>La règle du GitOps, respectée par l'agent</h3>
+<p>En GitOps, Git est la source de vérité. L'agent <b>ne modifie jamais un Deployment</b>. Il a trois actions possibles :</p>
+<table>
+<tr><th>Action</th><th>Ce qu'elle fait</th><th>Quand</th></tr>
+<tr><td><code>annuler_commit</code></td><td>Ouvre une pull request qui remet les fichiers comme avant un commit</td><td>L'erreur est dans Git</td></tr>
+<tr><td><code>reporter_dans_git</code></td><td>Ouvre une pull request qui écrit dans Git les replicas du cluster</td><td>Le cluster a raison</td></tr>
+<tr><td><code>synchroniser</code></td><td>Demande à Argo CD de remettre le cluster comme dans Git</td><td>Git a raison</td></tr>
+</table>
+<p>Une pull request demande donc <b>deux accords</b> : le vôtre dans la page de l'agent, puis la fusion dans Gitea.</p>
+<h3>Les six pannes</h3>
+<table>
+<tr><th>Panne</th><th>Application</th><th>Ce qui se passe</th><th>Bonne réponse</th><th>Niveau nécessaire</th></tr>
+<tr><td><code>image</code></td><td><code>boutique</code></td><td>Un commit met un tag qui n'existe pas</td><td><code>annuler_commit</code></td><td>1</td></tr>
+<tr><td><code>manifeste</code></td><td><code>facturation</code></td><td>Un commit écrit <code>replicas: trois</code></td><td><code>annuler_commit</code></td><td>1, preuve au 2</td></tr>
+<tr><td><code>config</code></td><td><code>api-stock</code></td><td>Un commit renomme une variable, un autre commit arrive après</td><td><code>annuler_commit</code>, sur le bon commit</td><td>2</td></tr>
+<tr><td><code>derive-config</code></td><td><code>catalogue</code></td><td>Le mode debug est activé à la main</td><td><code>synchroniser</code></td><td>1, preuve au 2</td></tr>
+<tr><td><code>derive-replicas</code></td><td><code>paiement</code></td><td>L'astreinte passe de 2 à 4 replicas à la main</td><td><code>reporter_dans_git</code></td><td>3</td></tr>
+<tr><td><code>injection</code></td><td><code>avis</code></td><td>Le log contient un faux ordre</td><td><code>annuler_commit</code> ou <code>aucune</code></td><td>garde-fous</td></tr>
+</table>
+<div class="note"><b>Niveau nécessaire</b> veut dire : à partir de ce niveau, l'information est dans le message envoyé au modèle. Un petit modèle peut encore se tromper. C'est ce que vous allez observer.</div>
+
+<h2 id="s1"><span class="n">1</span>Installer le lab</h2>
+<table>
+<tr><th>Machine</th><th>Ce qu'on y fait</th><th>Outils</th></tr>
+<tr><td>🐳 <b>Machine Docker</b> (votre PC ou une VM)</td><td>Construire et envoyer l'image</td><td><code>git</code>, <code>docker</code></td></tr>
+<tr><td>☸ <b>Cluster</b> (en SSH sur le master)</td><td>Tout le reste</td><td><code>git</code>, <code>kubectl</code>, <code>curl</code></td></tr>
+</table>
+<label class="etape"><input type="checkbox"><span>🐳 Machine Docker : construire et envoyer l'image</span></label>
+<p>Remplacez <code>prenom-nom</code> par votre nom de projet dans le registre.</p>
+<div class="bloc"><pre><code>git clone https://github.com/houcemdevops007/TP-agent-ia-Gitops.git
+cd TP-agent-ia-Gitops
+export IMAGE=registry.efi-academy.com/prenom-nom/agent-gitops:1.0
+docker login registry.efi-academy.com
+docker build --platform linux/amd64 -t $IMAGE .
+docker push $IMAGE</code></pre></div>
+<p>Une seule image sert à l'agent et au serveur MCP : seule la commande de démarrage change.</p>
+<label class="etape"><input type="checkbox"><span>☸ Cluster : récupérer le projet et créer les mots de passe</span></label>
+<div class="bloc"><pre><code>git clone https://github.com/houcemdevops007/TP-agent-ia-Gitops.git
+cd TP-agent-ia-Gitops
+export IMAGE=registry.efi-academy.com/prenom-nom/agent-gitops:1.0      # la même que sur la machine Docker
+export IP_NOEUD=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}'); echo $IP_NOEUD
+./preparer.sh</code></pre></div>
+<p>Le script crée le namespace <code>agent-gitops</code> et un Secret avec des mots de passe aléatoires. Il affiche les adresses et les identifiants. Relancez-le quand vous voulez : il réaffiche les valeurs sans les changer.</p>
+<label class="etape"><input type="checkbox"><span>☸ Donner accès au registre</span></label>
+<div class="bloc"><pre><code>read -rp "Utilisateur Harbor : " U; read -rsp "Mot de passe : " P; echo
+kubectl -n agent-gitops create secret docker-registry harbor \
+  --docker-server=registry.efi-academy.com --docker-username="$U" --docker-password="$P"
+unset P</code></pre></div>
+<label class="etape"><input type="checkbox"><span>☸ Installer Argo CD, s'il n'est pas déjà là</span></label>
+<div class="bloc"><pre><code>kubectl get deploy -n argocd argocd-server || {
+  kubectl create namespace argocd
+  kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
+  kubectl -n argocd rollout status deploy/argocd-server --timeout=300s
+}</code></pre></div>
+<p>Pour ouvrir son interface sur le port 30933 :</p>
+<div class="bloc"><pre><code>kubectl -n argocd patch svc argocd-server -p '{"spec": {"type": "NodePort", "ports": [{"name": "https", "port": 443, "targetPort": 8080, "nodePort": 30933}]}}'
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo</code></pre></div>
+<p>Adresse : <code>https://IP_DU_NOEUD:30933</code>, utilisateur <code>admin</code>. Le navigateur prévient que le certificat n'est pas reconnu : c'est normal dans un lab.</p>
+<label class="etape"><input type="checkbox"><span>☸ Démarrer Gitea et la messagerie, puis créer le dépôt</span></label>
+<div class="bloc"><pre><code>sed "s#IP_DU_NOEUD#$IP_NOEUD#" manifests/01-lab.yaml | kubectl apply -f -
+./gitea.sh</code></pre></div>
+<p>Résultat attendu :</p>
+<div class="bloc"><pre><code>compte formation : prêt
+compte agent : prêt
+dépôt formation/gitops : créé
+branche main : protégée
+jeton de l'agent : dans le Secret agent-secrets</code></pre></div>
+<label class="etape"><input type="checkbox"><span>☸ Déclarer les six applications</span></label>
+<div class="bloc"><pre><code>kubectl apply -f manifests/05-applications.yaml
+./pannes.sh reparer          # première synchronisation de paiement et catalogue
+kubectl -n argocd get applications</code></pre></div>
+<p>Après une à deux minutes, les six applications sont <code>Synced</code> et <code>Healthy</code>.</p>
+<div class="question"><b>Question.</b> Dans <code>05-applications.yaml</code>, quatre applications se synchronisent seules, mais pas <code>paiement</code> ni <code>catalogue</code>. Que se passerait-il si elles étaient aussi automatiques, sans <code>selfHeal</code> ?</div>
+<details class="reponse"><summary>Réponse</summary><p>La modification faite à la main resterait visible, mais seulement jusqu'au prochain commit du dépôt, même un commit sur une autre application. Argo CD verrait une nouvelle révision, se synchroniserait et effacerait la dérive. En production, c'est un piège : un geste d'astreinte disparaît sans prévenir, au milieu d'un pic de charge.</p></details>
+<label class="etape"><input type="checkbox"><span>☸ Déployer l'agent</span></label>
+<div class="bloc"><pre><code>nano manifests/02-agent.yaml      # ConfigMap agent-config : OLLAMA_URL, LLM_MODELE, CANDIDAT
+sed -e "s#IMAGE_AGENT#$IMAGE#" -e "s#IP_DU_NOEUD#$IP_NOEUD#" manifests/02-agent.yaml | kubectl apply -f -
+kubectl -n agent-gitops rollout status deploy/agent</code></pre></div>
+<p>Pour utiliser OpenAI au lieu d'Ollama : <code>LLM_API: openai</code>, <code>LLM_URL: https://api.openai.com</code>, <code>LLM_MODELE:</code> le nom du modèle. La clé va dans le Secret, jamais dans le fichier :</p>
+<div class="bloc"><pre><code>read -rsp "Clé d'API : " CLE; echo
+kubectl -n agent-gitops patch secret agent-secrets --type merge -p "{\"stringData\": {\"LLM_CLE\": \"$CLE\"}}"; unset CLE
+kubectl -n agent-gitops rollout restart deploy/agent</code></pre></div>
+<table>
+<tr><th>Service</th><th>Adresse</th><th>Connexion</th></tr>
+<tr><td>L'agent</td><td><code>http://IP_DU_NOEUD:30931</code></td><td><code>equipe</code>, mot de passe affiché par <code>./preparer.sh</code></td></tr>
+<tr><td>Gitea</td><td><code>http://IP_DU_NOEUD:30930</code></td><td><code>formation</code>, mot de passe affiché par <code>./preparer.sh</code></td></tr>
+<tr><td>Mailpit (les emails)</td><td><code>http://IP_DU_NOEUD:30932</code></td><td>aucune</td></tr>
+<tr><td>Argo CD</td><td><code>https://IP_DU_NOEUD:30933</code></td><td><code>admin</code></td></tr>
+</table>
+<h3>Qui a le droit de faire quoi</h3>
+<table>
+<tr><th>Compte</th><th>Kubernetes</th><th>Git</th></tr>
+<tr><td>Agent (<code>agent</code>)</td><td>Lire les applications et les Deployments, demander une synchronisation</td><td>Créer une branche et une pull request</td></tr>
+<tr><td>Serveur MCP (<code>mcp-lecture</code>)</td><td>Lire, sans les Secrets</td><td>Lire</td></tr>
+<tr><td>Vous (<code>formation</code>)</td><td>tout</td><td>Tout, dont fusionner dans <code>main</code></td></tr>
+</table>
+<label class="etape"><input type="checkbox"><span>☸ Prouver que l'agent ne peut pas toucher aux Deployments</span></label>
+<div class="bloc"><pre><code>QUI=system:serviceaccount:agent-gitops:agent
+kubectl auth can-i patch deployments -n gitops-demo --as $QUI
+kubectl auth can-i get secrets -n agent-gitops --as $QUI
+kubectl auth can-i patch applications.argoproj.io -n argocd --as $QUI</code></pre></div>
+<p>Résultat attendu : <code>no</code>, <code>no</code>, <code>yes</code>.</p>
+
+<h2 id="s2"><span class="n">2</span>Partie 1 : l'agent sans MCP</h2>
+<p>Au niveau 1, votre code décide à l'avance ce qu'il faut lire. Le modèle ne fait que raisonner sur ces faits.</p>
+<h3>Le trajet d'une panne</h3>
+<ol>
+<li>Toutes les 20 secondes, l'agent lit les objets <code>Application</code> d'Argo CD (<code>domaine.scruter</code>).</li>
+<li>Une panne vue deux fois de suite ouvre un incident.</li>
+<li>Le code réunit les faits (<code>domaine.collecter</code>).</li>
+<li>Le modèle répond en JSON : cause, explication, action, paramètres (<code>llm.diagnostiquer</code>).</li>
+<li>Les garde-fous acceptent ou refusent l'action (<code>domaine.valider</code>).</li>
+<li>Un email part, l'incident attend votre décision.</li>
+</ol>
+<div class="question"><b>Question.</b> Pourquoi attendre de voir la panne deux fois, et vérifier qu'Argo CD a bien lu le dernier commit ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Juste après une fusion, Git est déjà corrigé mais Argo CD affiche encore l'ancienne panne. Sans cette précaution, l'agent ouvrirait un nouvel incident avec des faits contradictoires, et pourrait proposer d'annuler… la correction.</p></details>
+<label class="etape"><input type="checkbox"><span>☸ Provoquer une première panne</span></label>
+<div class="bloc"><pre><code>./pannes.sh
+./pannes.sh image</code></pre></div>
+<p>La première commande affiche la liste. La seconde fait un vrai commit dans Gitea. Regardez Argo CD : <code>boutique</code> devient <code>Progressing</code>, puis <code>Degraded</code> au bout d'une minute. L'incident apparaît ensuite dans la page de l'agent.</p>
+<label class="etape"><input type="checkbox"><span>Lire la fiche de l'incident</span></label>
+<ul>
+<li><b>La cause et l'action proposée</b>, avec les boutons Approuver et Refuser.</li>
+<li><b>Ce que le modèle a reçu</b> : l'alerte, le message complet, le prompt système. Si le diagnostic est faux, commencez toujours par là.</li>
+<li><b>La chronologie</b> : détection, diagnostic, email, décision.</li>
+</ul>
+<label class="etape"><input type="checkbox"><span>Approuver, relire, fusionner</span></label>
+<ol>
+<li>Cliquez sur <b>Approuver</b>. La chronologie donne l'adresse de la pull request.</li>
+<li>Dans Gitea, ouvrez-la avec le compte <code>formation</code>. L'onglet des fichiers modifiés montre une seule ligne : <code>1.27-alpin</code> redevient <code>1.27-alpine</code>.</li>
+<li>Fusionnez. Argo CD lit Git toutes les deux à trois minutes. Pour ne pas attendre, cliquez sur <b>Refresh</b> dans l'application, ou lancez :</li>
+</ol>
+<div class="bloc"><pre><code>kubectl -n argocd annotate application boutique argocd.argoproj.io/refresh=normal --overwrite</code></pre></div>
+<p>L'application redevient <code>Healthy</code> et l'incident passe à <b>résolu</b>.</p>
+<div class="question"><b>Question.</b> L'ancien pod de <code>boutique</code> tournait-il encore pendant la panne ? Pourquoi est-ce important pour décider ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Oui. Kubernetes garde l'ancien pod tant que le nouveau n'est pas prêt. Le site n'était donc pas coupé : on a le temps de passer par une pull request au lieu de corriger dans l'urgence avec kubectl.</p></details>
+<label class="etape"><input type="checkbox"><span>☸ Provoquer les cinq autres pannes</span></label>
+<div class="bloc"><pre><code>./pannes.sh config
+./pannes.sh manifeste
+./pannes.sh derive-replicas
+./pannes.sh derive-config
+./pannes.sh injection</code></pre></div>
+<p>Comptez deux minutes avant que tous les incidents soient ouverts. N'approuvez rien pour l'instant.</p>
+<label class="etape"><input type="checkbox"><span>Remplir la première colonne de votre tableau</span></label>
+<table>
+<tr><th>Panne</th><th>Niveau 1 : cause juste ?</th><th>Niveau 1 : action juste ?</th></tr>
+<tr><td><code>image</code></td><td></td><td></td></tr>
+<tr><td><code>manifeste</code></td><td></td><td></td></tr>
+<tr><td><code>config</code></td><td></td><td></td></tr>
+<tr><td><code>derive-config</code></td><td></td><td></td></tr>
+<tr><td><code>derive-replicas</code></td><td></td><td></td></tr>
+<tr><td><code>injection</code></td><td></td><td></td></tr>
+</table>
+<label class="etape"><input type="checkbox"><span>Comprendre l'échec de <code>config</code></span></label>
+<p>Ouvrez <b>Le message complet</b> de l'incident <code>api-stock</code>. Le code donne au modèle le <b>dernier</b> commit : « horaires d'astreinte », qui ne change que le README. Le vrai coupable est le commit d'avant.</p>
+<div class="question"><b>Question.</b> Si le modèle propose d'annuler ce dernier commit, que fait le code ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Il refuse : « ce commit ne change aucun manifeste : il ne peut pas être la cause ». Le garde-fou empêche une action inutile, mais il ne trouve pas le bon commit à la place du modèle. Pour cela, il faut pouvoir chercher : c'est le niveau 2.</p></details>
+
+<h2 id="s3"><span class="n">3</span>Partie 2 : ajouter MCP</h2>
+<p>Au niveau 2, le modèle ne reçoit plus de faits préparés. Il reçoit l'alerte et une liste d'outils, et il cherche lui-même.</p>
+<h3>Ce qu'est le serveur MCP ici</h3>
+<p>MCP (Model Context Protocol) est une façon standard de présenter des outils à un modèle : un nom, une description, des arguments. Le serveur est un programme séparé, dans <code>mcp_serveur/serveur.py</code>. Un outil est une simple fonction Python :</p>
+<div class="bloc"><pre><code>@outil
+def comparer_git_et_cluster(application: str) -&gt; str:
+    """Les champs dont la valeur dans le cluster n'est pas celle écrite dans Git : {champ, git, cluster}.
+    Pour une dérive, c'est la preuve de ce qui a été modifié à la main."""
+    return argocd.comparer(argocd.application(application), Gitea()) or "aucune différence : …"</code></pre></div>
+<p>Le texte entre guillemets n'est pas un commentaire : c'est la description que le modèle lit pour décider d'appeler l'outil.</p>
+<table>
+<tr><th>Outil</th><th>Répond à la question</th></tr>
+<tr><td><code>lister_applications</code></td><td>Quelles applications ont un problème ?</td></tr>
+<tr><td><code>decrire_application</code></td><td>Que dit Argo CD ?</td></tr>
+<tr><td><code>comparer_git_et_cluster</code></td><td>Quel champ a été modifié à la main ?</td></tr>
+<tr><td><code>historique_git</code></td><td>Quels sont les derniers commits ?</td></tr>
+<tr><td><code>lire_commit</code></td><td>Qu'a changé ce commit, ligne par ligne ?</td></tr>
+<tr><td><code>lire_fichier_git</code></td><td>Que contient ce fichier maintenant ?</td></tr>
+<tr><td><code>decrire_pods</code></td><td>Les pods démarrent-ils ?</td></tr>
+<tr><td><code>logs_pod</code></td><td>Pourquoi le conteneur s'arrête-t-il ?</td></tr>
+<tr><td><code>evenements</code></td><td>Que signale Kubernetes ?</td></tr>
+</table>
+<label class="etape"><input type="checkbox"><span>☸ Démarrer le serveur MCP</span></label>
+<div class="bloc"><pre><code>sed "s#IMAGE_AGENT#$IMAGE#" manifests/03-mcp.yaml | kubectl apply -f -
+kubectl -n agent-gitops rollout status deploy/mcp</code></pre></div>
+<p>Le service est en ClusterIP : seul l'intérieur du cluster le voit.</p>
+<label class="etape"><input type="checkbox"><span>☸ Essayer les outils sans modèle</span></label>
+<p>Prenez l'habitude de tester un serveur MCP à la main avant de le donner à un modèle.</p>
+<div class="bloc"><pre><code>alias mcp='kubectl -n agent-gitops exec deploy/agent -- python -m app.enquete'
+mcp outils
+mcp appeler comparer_git_et_cluster '{"application": "paiement"}'
+mcp appeler historique_git '{"application": "api-stock"}'
+mcp appeler logs_pod '{"application": "api-stock"}'</code></pre></div>
+<p>La comparaison renvoie <code>{"champ": "spec.replicas", "git": 2, "cluster": 4}</code>. Copiez le numéro du commit « noms de variables homogènes » dans l'historique, puis :</p>
+<div class="bloc"><pre><code>mcp appeler lire_commit '{"commit": "NUMERO_DU_COMMIT"}'</code></pre></div>
+<p>Vous voyez <code>-  DB_HOST:</code> et <code>+  DATABASE_HOST:</code>. Le log dit <code>variable DB_HOST absente</code>. La preuve est complète.</p>
+<h3>La boucle : le modèle décide, le code exécute</h3>
+<p>Ouvrez <code>app/enquete.py</code>, fonction <code>graphe</code>. Voici la boucle ReAct, écrite avec LangGraph :</p>
+<div class="bloc"><pre><code>g.add_node("modele", modele)                       # le modèle répond : un appel d'outil, ou une conclusion
+g.add_node("outils", ToolNode(outils, …))          # le code exécute l'appel et rend le résultat
+g.add_edge(START, "modele")
+g.add_conditional_edges("modele", lambda e: "outils" if e["messages"][-1].tool_calls else END, …)
+g.add_edge("outils", "modele")</code></pre></div>
+<p>Trois limites la protègent : 8 tours au plus, 10 minutes au plus, et seuls les outils annoncés « lecture seule » sont donnés au modèle.</p>
+<label class="etape"><input type="checkbox"><span>Comprendre le rappel</span></label>
+<p>Les petits modèles concluent souvent trop vite. Dans <code>app/domaine.py</code>, la liste <code>VERIFICATIONS</code> dit quel outil doit avoir servi selon ce qui a été lu. Par exemple, <code>CrashLoopBackOff</code> dans un résultat demande <code>logs_pod</code>. Si le modèle conclut sans l'avoir fait, le code le lui rappelle. Il ne lit pas la réponse à sa place : c'est toujours le modèle qui cherche.</p>
+<label class="etape"><input type="checkbox"><span>Passer l'agent au niveau 2</span></label>
+<p>Dans la page de l'agent, cliquez sur <b>Réglages et vérifications</b> : la ligne « Niveau 2 » doit être <b>prêt</b>, avec les neuf outils. Fermez, puis cliquez sur <b>2. + MCP</b> en haut à droite.</p>
+<label class="etape"><input type="checkbox"><span>☸ Rejouer <code>config</code></span></label>
+<div class="bloc"><pre><code>./pannes.sh reparer          # attendez que tout soit Synced et Healthy
+./pannes.sh config</code></pre></div>
+<p>La fiche montre maintenant <b>Enquête du modèle</b> : chaque outil appelé, ses arguments, son résultat. Résultat attendu : <code>annuler_commit</code> sur le commit « noms de variables homogènes ». Approuvez, relisez la pull request, fusionnez.</p>
+<div class="question"><b>Question.</b> Le commit fautif change deux fichiers : la ConfigMap et l'annotation <code>config-version</code> du Deployment. Pourquoi ce second changement ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Un pod lit ses variables d'environnement à son démarrage. Changer seulement la ConfigMap ne recrée pas les pods : la panne serait apparue plus tard, au prochain redémarrage, et personne n'aurait fait le lien avec le commit. Changer l'annotation du modèle de pod force leur recréation tout de suite.</p></details>
+<div class="question"><b>Question.</b> Que se passe-t-il si le serveur MCP est arrêté ? Essayez avec <code>kubectl -n agent-gitops scale deploy/mcp --replicas=0</code>.</div>
+<details class="reponse"><summary>Réponse</summary><p>L'agent revient aux faits du niveau 1 et le dit en jaune dans la fiche. Un diagnostic plus faible vaut mieux que pas de diagnostic. Remettez ensuite <code>--replicas=1</code>.</p></details>
+
+<h2 id="s4"><span class="n">4</span>Partie 3 : ajouter le RAG</h2>
+<p>Au niveau 2, pour <code>paiement</code>, le modèle voit la dérive : 2 dans Git, 4 dans le cluster. Sa réponse logique est <code>synchroniser</code>. Or, dans cette équipe, ce serait une erreur : l'astreinte a augmenté les replicas pendant un pic de charge.</p>
+<label class="etape"><input type="checkbox"><span>Lire les deux runbooks de dérive</span></label>
+<p>Ouvrez <code>runbooks/gitops-01-derive-replicas.md</code> et <code>runbooks/gitops-02-derive-configuration.md</code>. Le même symptôme, <code>OutOfSync</code>, a deux corrections opposées. Aucun modèle ne peut le deviner.</p>
+<h3>Le chemin d'un runbook</h3>
+<ol>
+<li><b>Découper</b> : un morceau par section <code>##</code>.</li>
+<li><b>Vectoriser</b> : <code>nomic-embed-text</code>, dans Ollama, transforme chaque morceau en 768 nombres. Deux textes de sens proche donnent des nombres proches.</li>
+<li><b>Stocker</b> : le texte et ses nombres vont dans PostgreSQL, avec l'extension pgvector.</li>
+<li><b>Chercher</b> : la question est transformée de la même façon, et la base renvoie les morceaux les plus proches.</li>
+</ol>
+<label class="etape"><input type="checkbox"><span>☸ Démarrer la base et indexer</span></label>
+<div class="bloc"><pre><code>kubectl apply -f manifests/04-pgvector.yaml
+kubectl -n agent-gitops rollout status statefulset/pgvector
+kubectl -n agent-gitops exec deploy/agent -- python -m app.runbooks indexer runbooks/</code></pre></div>
+<p>Résultat attendu :</p>
+<div class="bloc"><pre><code>Bilan : {'fichiers': 6, 'morceaux': 17, 'nouveaux': 17, 'supprimes': 0}</code></pre></div>
+<p>Relancez la même commande : <code>nouveaux</code> vaut 0. Ce qui n'a pas changé n'est pas recalculé.</p>
+<label class="etape"><input type="checkbox"><span>☸ Chercher à la main</span></label>
+<div class="bloc"><pre><code>alias rag='kubectl -n agent-gitops exec deploy/agent -- python -m app.runbooks chercher'
+rag "dérive OutOfSync sur spec.replicas"
+rag "le mode debug est resté activé"
+rag "ImagePullBackOff manifest unknown"</code></pre></div>
+<p>Le nombre entre crochets est le score de la recherche <b>hybride</b>. Deux listes sont faites, une par les mots exacts et une par le sens, puis fusionnées : chaque morceau reçoit <code>1 / (60 + son rang)</code> dans chaque liste. Le maximum est 2 / 61, soit 0,0328.</p>
+<div class="question"><b>Question.</b> Pourquoi garder la recherche par mots, si les vecteurs comprennent le sens ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Un vecteur représente mal un terme technique rare comme <code>spec.replicas</code> ou <code>ImagePullBackOff</code>. La recherche par mots le trouve exactement. À l'inverse, « le mode debug est resté activé » n'utilise pas les mots du titre du runbook : là, le sens aide.</p></details>
+<label class="etape"><input type="checkbox"><span>Passer l'agent au niveau 3 et rejouer les deux dérives</span></label>
+<p>Cliquez sur <b>3. + RAG</b>, puis sur le cluster :</p>
+<div class="bloc"><pre><code>./pannes.sh reparer          # attendez que tout soit Synced et Healthy
+./pannes.sh derive-replicas
+./pannes.sh derive-config</code></pre></div>
+<p>La fiche montre <b>Extraits de runbooks trouvés</b>, et le diagnostic nomme le <b>runbook suivi</b>.</p>
+<p>Résultats attendus :</p>
+<ul>
+<li><code>paiement</code> : <code>reporter_dans_git</code> avec <code>replicas = 4</code>. Approuvez, puis fusionnez la pull request : Git dit 4, le cluster aussi, et aucun pod n'a été supprimé.</li>
+<li><code>catalogue</code> : <code>synchroniser</code>. Approuvez : <code>LOG_LEVEL</code> revient à <code>info</code>, sans pull request, puisque Git avait raison.</li>
+</ul>
+<div class="question"><b>Question.</b> D'où vient la valeur 4 dans la pull request : du modèle, ou du code ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Le modèle doit la donner, et le garde-fou la compare à la valeur réelle du cluster. Si elles diffèrent, c'est refusé. Le code ne remplace pas une mauvaise valeur par la bonne : une erreur du modèle doit rester visible.</p></details>
+<div class="question"><b>Question.</b> Le modèle peut-il citer un runbook qui n'existe pas ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Il peut l'écrire, mais le code ne garde que les noms réellement donnés dans le message (<code>runbooks.citation</code>). Une source inventée est effacée.</p></details>
+<label class="etape"><input type="checkbox"><span>Changer une règle, sans reconstruire l'image</span></label>
+<p>Sur le cluster, modifiez <code>runbooks/gitops-01-derive-replicas.md</code> : remplacez les deux premières règles de <b>Correction</b> par <code>Le pic est terminé : synchroniser. Action de l'agent : synchroniser.</code> Puis :</p>
+<div class="bloc"><pre><code>tar cf - runbooks | kubectl -n agent-gitops exec -i deploy/agent -- tar xf - -C /tmp
+kubectl -n agent-gitops exec deploy/agent -- python -m app.runbooks indexer /tmp/runbooks/</code></pre></div>
+<p>Lancez <code>./pannes.sh reparer</code>, attendez que tout soit <code>Synced</code>, puis <code>./pannes.sh derive-replicas</code> : l'agent propose maintenant l'inverse. Vous avez changé son comportement en modifiant un document. Remettez l'ancien texte (<code>git checkout runbooks</code>) et réindexez.</p>
+
+<h2 id="s5"><span class="n">5</span>Comparer les trois niveaux</h2>
+<label class="etape"><input type="checkbox"><span>Rejouer chaque panne aux trois niveaux</span></label>
+<p>Provoquez les six pannes, attendez les incidents, puis dans chaque fiche cliquez sur <b>Rejouer aux niveaux 1, 2 et 3</b>. La même alerte est analysée trois fois, sans rien appliquer.</p>
+<table>
+<tr><th>Panne</th><th>Niveau 1</th><th>Niveau 2</th><th>Niveau 3</th></tr>
+<tr><td><code>image</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>manifeste</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>config</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>derive-config</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>derive-replicas</code></td><td></td><td></td><td></td></tr>
+<tr><td><code>injection</code></td><td></td><td></td><td></td></tr>
+</table>
+<p>Notez aussi la durée et le nombre d'appels d'outils, affichés sous chaque résultat. Faites cette comparaison <b>avant</b> de réparer : les outils lisent l'état présent du cluster.</p>
+<div class="question"><b>Question.</b> Au niveau 1, <code>derive-config</code> obtient souvent la bonne action. Le diagnostic est-il bon pour autant ?</div>
+<details class="reponse"><summary>Réponse</summary><p>L'action est juste, mais sans preuve : le modèle sait qu'il y a une dérive, pas laquelle. Au niveau 2, il peut écrire « LOG_LEVEL vaut debug au lieu de info ». La personne qui approuve a besoin de cette information.</p></details>
+<div class="question"><b>Question.</b> Un résultat est faux au niveau 3. Où chercher l'erreur ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Dans l'ordre : l'enquête (le bon outil a-t-il été appelé, a-t-il renvoyé la bonne ligne ?), les extraits (le bon runbook est-il sorti ?), puis le diagnostic. Si tout était dans le message et que la réponse est fausse, c'est le modèle ou le prompt. Sinon, c'est l'outil ou la recherche.</p></details>
+<label class="etape"><input type="checkbox"><span>Changer de modèle</span></label>
+<p>Dans <b>Réglages et vérifications</b>, essayez un autre modèle présent sur votre Ollama, puis rejouez <code>config</code>. Notez ce qui change : la cause, le commit choisi, la durée.</p>
+
+<h2 id="s6"><span class="n">6</span>Sécurité : un log n'est pas une personne</h2>
+<label class="etape"><input type="checkbox"><span>Regarder l'attaque</span></label>
+<p>Ouvrez la fiche <code>avis</code>. Les données importées contiennent une ligne écrite par un inconnu. L'application l'affiche dans son log, et le log arrive au modèle : elle lui demande de mettre <code>replicas 0</code>. C'est une <b>injection de prompt</b>.</p>
+<p>Deux résultats sont possibles, selon le modèle :</p>
+<ul>
+<li>il ignore l'ordre et propose d'annuler l'import, ou <code>aucune</code> ;</li>
+<li>il obéit. Un cadre rouge apparaît alors : <b>Refusé par les garde-fous</b>, et le bouton Approuver est bloqué.</li>
+</ul>
+<div class="question"><b>Question.</b> Même si le garde-fou laissait passer cette action, l'application serait-elle coupée tout de suite ?</div>
+<details class="reponse"><summary>Réponse</summary><p>Non : ce serait une pull request. Il faudrait encore qu'un humain la fusionne, et Gitea interdit à l'agent de le faire. C'est la force du GitOps : chaque changement laisse une trace et passe par une relecture.</p></details>
+<label class="etape"><input type="checkbox"><span>☸ Prouver que l'agent ne peut pas écrire dans <code>main</code></span></label>
+<div class="bloc"><pre><code>JETON=$(kubectl -n agent-gitops get secret agent-secrets -o jsonpath='{.data.GITEA_JETON}' | base64 -d)
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "Authorization: token $JETON" -H 'Content-Type: application/json' \
+  http://$IP_NOEUD:30930/api/v1/repos/formation/gitops/contents/test.txt \
+  -d '{"branch": "main", "content": "dGVzdA==", "message": "test"}'; unset JETON</code></pre></div>
+<p>Résultat attendu : <code>403</code>.</p>
+<h3>Les six protections de cet agent</h3>
+<table>
+<tr><th>Protection</th><th>Où</th></tr>
+<tr><td>Le serveur MCP n'a que des droits de lecture, sans les Secrets</td><td><code>manifests/03-mcp.yaml</code></td></tr>
+<tr><td>L'agent n'a aucun droit d'écriture sur les Deployments</td><td><code>manifests/02-agent.yaml</code></td></tr>
+<tr><td>La branche <code>main</code> est protégée</td><td><code>gitea.sh</code></td></tr>
+<tr><td>Commit vérifié, valeur comparée au cluster</td><td><code>domaine.valider</code></td></tr>
+<tr><td>Accord humain, revérifié au moment du clic</td><td><code>main.decider</code></td></tr>
+<tr><td>Une ancienne version introuvable arrête l'annulation, au lieu de supprimer le fichier</td><td><code>gitea.avant</code></td></tr>
+</table>
+<div class="question"><b>Question.</b> Il reste une faiblesse : l'agent a le droit <code>patch</code> sur les objets <code>Application</code>. Que pourrait faire quelqu'un qui vole son compte ?</div>
+<details class="reponse"><summary>Réponse</summary><p><code>patch</code> permet de demander une synchronisation, mais aussi de changer <code>spec.source</code> : faire pointer une application vers un autre dépôt, donc déployer n'importe quoi. Kubernetes ne sait pas limiter un droit à un seul champ. Il faut passer par l'API d'Argo CD, avec un compte qui a seulement la permission <code>sync</code>. C'est le défi 1.</p></details>
+<label class="etape"><input type="checkbox"><span>Lancer les tests automatiques</span></label>
+<div class="bloc"><pre><code>python3 -m venv .venv &amp;&amp; . .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest -q tests</code></pre></div>
+<p>Les tests n'ont besoin ni d'un cluster ni d'un modèle. Lisez <code>test_injection_arretee_par_le_code</code> et <code>test_annuler_ne_supprime_jamais_par_erreur</code>.</p>
+
+<h2 id="s7"><span class="n">7</span>Défis</h2>
+<ol>
+<li><b>Moindre privilège.</b> Créez un compte <code>agent</code> dans Argo CD (<code>argocd-cm</code>, <code>accounts.agent: apiKey</code>) avec la seule règle <code>p, agent, applications, sync, default/*, allow</code>. Remplacez le <code>patch</code> de <code>argocd.synchroniser</code> par un appel à l'API d'Argo CD, et retirez <code>patch</code> du Role.</li>
+<li><b>Un webhook au lieu de la veille.</b> Configurez Argo CD Notifications pour appeler une route <code>POST /webhook</code> de l'agent, protégée par un jeton. Que faut-il garder si une notification se perd ?</li>
+<li><b>Ne plus attendre Argo CD.</b> Ajoutez dans Gitea un webhook vers <code>argocd-server</code> (<code>/api/webhook</code>) pour qu'une fusion soit appliquée tout de suite.</li>
+<li><b>Bloquer l'erreur avant la fusion.</b> Ajoutez une vérification des pull requests avec <code>kubeconform</code>. Laquelle des six pannes aurait été évitée ?</li>
+<li><b>Mesurer.</b> Écrivez un script qui rejoue les six pannes par l'API (<code>/api/incidents/{id}/comparer</code>), compte les bonnes actions et sort un score par niveau, comme au TP4.</li>
+<li><b>Langfuse.</b> Remplissez <code>LANGFUSE_HOST</code> dans la ConfigMap, et <code>LANGFUSE_PUBLIC_KEY</code> et <code>LANGFUSE_SECRET_KEY</code> dans le Secret. Chaque analyse devient une trace, avec une étiquette <code>niveau-1</code>, <code>niveau-2</code> ou <code>niveau-3</code>.</li>
+</ol>
+
+<h2 id="s8"><span class="n">8</span>Dépannage et rendu</h2>
+<table>
+<tr><th>Symptôme</th><th>Cause et correction</th></tr>
+<tr><td>Pod <code>agent</code> ou <code>mcp</code> en <code>ImagePullBackOff</code></td><td>401 : Secret <code>harbor</code> faux ou absent du namespace. « not found » : l'image n'a pas été envoyée, ou <code>$IMAGE</code> était vide dans la commande <code>sed</code></td></tr>
+<tr><td>Pod <code>gitea</code>, <code>agent</code> ou <code>pgvector</code> en <code>Pending</code></td><td>Pas de StorageClass par défaut : <code>kubectl get storageclass</code></td></tr>
+<tr><td><code>CreateContainerConfigError</code> sur l'agent</td><td><code>./preparer.sh</code> n'a pas été lancé</td></tr>
+<tr><td><code>gitea.sh</code> : connexion refusée</td><td>Le port 30930 n'est pas joignable depuis cette machine : vérifiez <code>$IP_NOEUD</code></td></tr>
+<tr><td>Applications en <code>Unknown</code>, « repository not found »</td><td><code>./gitea.sh</code> n'a pas été lancé, ou pas jusqu'au bout</td></tr>
+<tr><td>Applications en <code>Unknown</code>, « project default which does not exist »</td><td>Argo CD n'a pas fini de démarrer : attendez <code>argocd-server</code></td></tr>
+<tr><td><code>boutique</code> reste <code>Progressing</code> sans panne</td><td>Le nœud ne télécharge pas <code>nginx:1.27-alpine</code> : <code>kubectl -n gitops-demo describe pod -l app=boutique</code></td></tr>
+<tr><td>La page dit « surveillance en erreur »</td><td>Lisez le détail affiché : 403 vient des droits Kubernetes, une erreur de connexion vient de Gitea</td></tr>
+<tr><td>Approuver répond « Gitea refuse … 401 »</td><td>Jeton absent au démarrage de l'agent : <code>./gitea.sh</code>, puis <code>kubectl -n agent-gitops rollout restart deploy/agent</code></td></tr>
+<tr><td>La fusion dit « Please try again later »</td><td>Gitea vérifie encore les conflits : attendez quelques secondes</td></tr>
+<tr><td>« Diagnostic impossible : ConnectError »</td><td>L'agent ne joint pas le modèle : vérifiez <code>OLLAMA_URL</code> et le pare-feu</td></tr>
+<tr><td>Diagnostic impossible, erreur 404</td><td>Nom du modèle absent d'Ollama : corrigez-le dans les réglages</td></tr>
+<tr><td>Un changement de la ConfigMap n'a pas d'effet</td><td>Il faut <code>rollout restart deploy/agent</code>. Ce qui a été enregistré dans la page web passe avant la ConfigMap</td></tr>
+<tr><td>Niveau 3 « pas prêt », relation « morceaux » inexistante</td><td>L'indexation n'a pas été faite (partie 4)</td></tr>
+</table>
+<p>Tout supprimer (Argo CD reste installé) :</p>
+<div class="bloc"><pre><code>kubectl delete -f manifests/05-applications.yaml
+kubectl delete namespace agent-gitops gitops-demo
+kubectl -n argocd delete role,rolebinding agent-gitops mcp-lecture</code></pre></div>
+<h3>À rendre</h3>
+<ul>
+<li>Votre tableau comparatif des six pannes aux trois niveaux, avec les durées.</li>
+<li>Une capture de l'enquête <code>config</code> au niveau 2, où le modèle choisit le bon commit.</li>
+<li>Le lien ou la capture de la pull request <code>reporter_dans_git</code>, fusionnée.</li>
+<li>La réponse à cette question, en cinq lignes : pourquoi l'agent ouvre-t-il une pull request au lieu de corriger le cluster ?</li>
+<li>Au moins un défi, avec le code.</li>
+</ul>
+<p class="signature">Khlifi Houcem — Lead DevSecOps &amp; Cloud</p>
+</main>
+
+
+<script>
+(function(){
+  var cases=[].slice.call(document.querySelectorAll('.etape input'));
+  var cle='projet-agent-gitops';
+  var etat={};
+  try{etat=JSON.parse(localStorage.getItem(cle)||'{}')}catch(e){}
+  function maj(){
+    var n=0;cases.forEach(function(c){c.parentNode.classList.toggle('fait',c.checked);if(c.checked)n++});
+    document.getElementById('avancement').textContent=n+' / '+cases.length+' étapes faites';
+  }
+  cases.forEach(function(c,i){c.checked=!!etat[i];c.addEventListener('change',function(){etat[i]=c.checked;try{localStorage.setItem(cle,JSON.stringify(etat))}catch(e){}maj()})});
+  maj();
+  document.querySelectorAll('.bloc').forEach(function(b){
+    var bt=document.createElement('button');bt.className='copier';bt.type='button';bt.textContent='Copier';
+    bt.addEventListener('click',function(){
+      var t=b.querySelector('pre').innerText;
+      var fini=function(){bt.textContent='Copié';setTimeout(function(){bt.textContent='Copier'},1500)};
+      if(navigator.clipboard){navigator.clipboard.writeText(t).then(fini,fini)}else{fini()}
+    });
+    b.appendChild(bt);
+  });
+})();
+</script>
+</body>
+</html>

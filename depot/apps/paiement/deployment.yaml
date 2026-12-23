@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paiement
+  labels: {app: paiement}
+spec:
+  replicas: 2
+  progressDeadlineSeconds: 60          # au bout d'une minute sans pod prêt, Argo CD affiche « Degraded »
+  selector:
+    matchLabels: {app: paiement}
+  template:
+    metadata:
+      labels: {app: paiement}
+      annotations: {config-version: "1"}   # à augmenter quand la ConfigMap change, pour recréer les pods
+    spec:
+      terminationGracePeriodSeconds: 2
+      containers:
+        - name: paiement
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "paiement démarre"
+              touch /tmp/pret; sleep infinity & wait
+          readinessProbe:
+            exec: {command: ["test", "-f", "/tmp/pret"]}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {memory: 32Mi}

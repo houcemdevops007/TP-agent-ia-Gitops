@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: boutique
+  labels: {app: boutique}
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 60          # au bout d'une minute sans pod prêt, Argo CD affiche « Degraded »
+  selector:
+    matchLabels: {app: boutique}
+  template:
+    metadata:
+      labels: {app: boutique}
+    spec:
+      containers:
+        - name: boutique
+          image: nginx:1.27-alpine
+          ports: [{containerPort: 80}]
+          readinessProbe:
+            httpGet: {path: /, port: 80}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {memory: 64Mi}

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-stock
+data:
+  DB_HOST: stock-db.interne
+  DB_NOM: stock

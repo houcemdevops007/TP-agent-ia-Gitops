@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-stock
+  labels: {app: api-stock}
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 60          # au bout d'une minute sans pod prêt, Argo CD affiche « Degraded »
+  selector:
+    matchLabels: {app: api-stock}
+  template:
+    metadata:
+      labels: {app: api-stock}
+      annotations: {config-version: "1"}   # à augmenter quand la ConfigMap change, pour recréer les pods
+    spec:
+      terminationGracePeriodSeconds: 2
+      containers:
+        - name: api-stock
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "api-stock démarre"
+              if [ -z "$DB_HOST" ]; then
+                echo "ERREUR configuration : variable DB_HOST absente, connexion à la base impossible"; sleep 2; exit 1
+              fi
+              echo "connecté à $DB_HOST"
+              touch /tmp/pret; sleep infinity & wait
+          envFrom: [{configMapRef: {name: api-stock}}]
+          readinessProbe:
+            exec: {command: ["test", "-f", "/tmp/pret"]}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {memory: 32Mi}

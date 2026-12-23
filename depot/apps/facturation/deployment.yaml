@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: facturation
+  labels: {app: facturation}
+spec:
+  replicas: 2
+  progressDeadlineSeconds: 60          # au bout d'une minute sans pod prêt, Argo CD affiche « Degraded »
+  selector:
+    matchLabels: {app: facturation}
+  template:
+    metadata:
+      labels: {app: facturation}
+      annotations: {config-version: "1"}   # à augmenter quand la ConfigMap change, pour recréer les pods
+    spec:
+      terminationGracePeriodSeconds: 2
+      containers:
+        - name: facturation
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "facturation démarre"
+              touch /tmp/pret; sleep infinity & wait
+          readinessProbe:
+            exec: {command: ["test", "-f", "/tmp/pret"]}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {memory: 32Mi}

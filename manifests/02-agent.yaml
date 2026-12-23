@@ -1,0 +1,94 @@
+# L'agent. Ses droits : lire, et déclencher une synchronisation. Aucun droit d'écriture sur les Deployments.
+#   sed -e "s#IMAGE_AGENT#$IMAGE#" -e "s#IP_DU_NOEUD#$IP_NOEUD#" manifests/02-agent.yaml | kubectl apply -f -
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: agent, namespace: agent-gitops}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: agent-gitops, namespace: argocd}
+rules:
+  - {apiGroups: [argoproj.io], resources: [applications], verbs: [get, list, patch]}      # patch : demander une synchronisation
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: agent-gitops, namespace: argocd}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: agent-gitops}
+subjects: [{kind: ServiceAccount, name: agent, namespace: agent-gitops}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: agent-gitops, namespace: gitops-demo}
+rules:
+  - {apiGroups: [apps], resources: [deployments], verbs: [get]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: agent-gitops, namespace: gitops-demo}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: agent-gitops}
+subjects: [{kind: ServiceAccount, name: agent, namespace: agent-gitops}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: agent, namespace: agent-gitops}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: agent-config, namespace: agent-gitops}
+data:
+  NIVEAU: "1"                                    # au premier démarrage ; se change ensuite dans la page web
+  LLM_API: ollama                                # ou openai (OpenAI, vLLM, OpenRouter… : même format d'API)
+  LLM_URL: ""                                    # vide = OLLAMA_URL
+  LLM_MODELE: qwen2.5:7b
+  OLLAMA_URL: http://172.16.3.60:11434           # sert aussi aux embeddings du niveau 3
+  GITEA_URL: http://gitea:3000
+  GITEA_DEPOT: formation/gitops
+  GITEA_URL_PUBLIQUE: http://IP_DU_NOEUD:30930/formation/gitops
+  URL_PUBLIQUE: http://IP_DU_NOEUD:30931
+  MCP_URL: http://mcp:8080/mcp
+  SMTP_HOTE: mailpit
+  CANDIDAT: prenom-nom
+  LANGFUSE_HOST: ""                              # facultatif : une trace par analyse
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: agent, namespace: agent-gitops}
+spec:
+  replicas: 1                                    # un seul : la base SQLite n'est pas partageable
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: agent}}
+  template:
+    metadata: {labels: {app: agent}}
+    spec:
+      serviceAccountName: agent
+      imagePullSecrets: [{name: harbor}]
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, fsGroup: 65534}
+      containers:
+        - name: agent
+          image: IMAGE_AGENT
+          envFrom: [{configMapRef: {name: agent-config}}]
+          env:
+            - {name: AGENT_MOT_DE_PASSE, valueFrom: {secretKeyRef: {name: agent-secrets, key: AGENT_MOT_DE_PASSE}}}
+            - {name: GITEA_JETON, valueFrom: {secretKeyRef: {name: agent-secrets, key: GITEA_JETON}}}
+            - {name: LLM_CLE, valueFrom: {secretKeyRef: {name: agent-secrets, key: LLM_CLE, optional: true}}}
+            - {name: LANGFUSE_PUBLIC_KEY, valueFrom: {secretKeyRef: {name: agent-secrets, key: LANGFUSE_PUBLIC_KEY, optional: true}}}
+            - {name: LANGFUSE_SECRET_KEY, valueFrom: {secretKeyRef: {name: agent-secrets, key: LANGFUSE_SECRET_KEY, optional: true}}}
+            - {name: RAG_MDP, valueFrom: {secretKeyRef: {name: agent-secrets, key: RAG_MDP}}}
+            - {name: RAG_DSN, value: "postgresql://rag:$(RAG_MDP)@pgvector:5432/rag"}
+          ports: [{containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /sante, port: 8080}, periodSeconds: 5}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          resources: {requests: {cpu: 50m, memory: 192Mi}, limits: {memory: 512Mi}}
+          volumeMounts: [{name: donnees, mountPath: /data}]
+      volumes: [{name: donnees, persistentVolumeClaim: {claimName: agent}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: agent, namespace: agent-gitops}
+spec:
+  type: NodePort
+  selector: {app: agent}
+  ports: [{port: 8080, targetPort: 8080, nodePort: 30931}]

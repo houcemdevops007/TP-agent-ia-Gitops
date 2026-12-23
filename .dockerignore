@@ -1,0 +1,9 @@
+.git
+.env
+.venv
+__pycache__
+tests
+tp
+assets
+manifests
+depot

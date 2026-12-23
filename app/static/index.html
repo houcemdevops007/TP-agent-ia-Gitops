@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent</title>
+<style>
+:root{--fond:#f6f7f4;--papier:#fff;--encre:#1d2521;--doux:#5b6660;--trait:#dfe3dc;--vert:#0b6e4f;--vert-clair:#e3f1ea;--rouge:#b42318;--rouge-clair:#fdecea;--ambre:#8a5c00;--ambre-clair:#fff4d6;--code:#16201b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--encre);font:15px/1.5 "Source Sans 3","Segoe UI",system-ui,sans-serif}
+header{background:var(--code);color:#e8efe9;padding:12px 20px;display:flex;gap:10px 20px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.15rem;margin:0}
+header a{color:#8fd3b3}
+#veille{font-size:.9rem;color:#c4d0c8}
+.niveaux{display:flex;margin-left:auto;border:1px solid #42544b;border-radius:6px;overflow:hidden}
+.niveaux button{background:none;color:#dbe7df;border:0;border-right:1px solid #42544b;padding:8px 14px;font:inherit;cursor:pointer}
+.niveaux button:last-child{border:0}
+.niveaux button[aria-pressed=true]{background:var(--vert);color:#fff;font-weight:600}
+main{display:grid;grid-template-columns:330px minmax(0,1fr);min-height:calc(100vh - 60px)}
+#liste{border-right:1px solid var(--trait);background:var(--papier);padding:8px 0}
+#liste>button{display:block;width:100%;text-align:left;background:none;border:0;border-left:4px solid transparent;border-bottom:1px solid var(--trait);padding:10px 16px;font:inherit;color:inherit;cursor:pointer}
+#liste>button[aria-current=true]{background:var(--vert-clair);border-left-color:var(--vert)}
+#liste b{display:block;overflow-wrap:anywhere}
+#liste small{color:var(--doux)}
+.outils{padding:8px 16px;display:flex;gap:8px}
+#fiche{padding:8px 24px 60px;max-width:1000px;width:100%}
+h2{font-size:1.4rem;margin:.6em 0 .2em;overflow-wrap:anywhere}
+h3{font-size:1.05rem;margin:1.8em 0 .4em}
+.etat{display:inline-block;border-radius:4px;padding:1px 8px;font-size:.85rem;background:#eceee8}
+.etat.ouvert,.etat.en_analyse{background:var(--ambre-clair);color:var(--ambre)}
+.etat.resolu,.etat.action_appliquee{background:var(--vert-clair);color:var(--vert)}
+.carte{background:var(--papier);border:1px solid var(--trait);border-radius:6px;padding:14px 18px;margin:12px 0}
+.cause{font-size:1.15rem;font-weight:600;margin:0 0 6px}
+.refus{background:var(--rouge-clair);color:var(--rouge);padding:10px 14px;border-radius:4px;margin:10px 0}
+.remarque{background:var(--ambre-clair);color:var(--ambre);padding:10px 14px;border-radius:4px;margin:10px 0}
+code,pre{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.86em}
+pre{background:var(--code);color:#dbe7df;padding:12px 14px;border-radius:6px;overflow:auto;max-height:340px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+.bouton{background:var(--papier);border:1px solid var(--trait);border-radius:5px;padding:7px 14px;font:inherit;cursor:pointer;color:inherit}
+.bouton.plein{background:var(--vert);border-color:var(--vert);color:#fff;font-weight:600}
+.bouton:disabled{opacity:.5;cursor:default}
+.ligne{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+details{border-top:1px solid var(--trait);padding:8px 0}
+summary{cursor:pointer;overflow-wrap:anywhere}
+ol.fil{list-style:none;margin:0;padding:0}
+ol.fil li{border-left:3px solid var(--trait);padding:2px 0 8px 14px}
+ol.fil small{color:var(--doux)}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.trois .carte{margin:0;overflow-wrap:anywhere}
+.trois h4{margin:0 0 6px;color:var(--vert)}
+form label{display:block;margin:12px 0 0;font-weight:600}
+form small{font-weight:400;color:var(--doux)}
+input,select,textarea{width:100%;font:inherit;padding:7px 9px;border:1px solid #b9c1ba;border-radius:4px;background:#fff;color:inherit;font-weight:400}
+textarea{min-height:90px}
+dialog{border:0;border-radius:8px;padding:20px 24px;width:min(620px,94vw);max-height:90vh;overflow:auto;color:inherit}
+dialog::backdrop{background:rgba(22,32,27,.6)}
+.ok{color:var(--vert)}.ko{color:var(--rouge)}
+#message{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--encre);color:#fff;padding:10px 18px;border-radius:6px;max-width:92vw;z-index:20}
+:focus-visible{outline:2px solid var(--vert);outline-offset:2px}
+@media (max-width:800px){main{grid-template-columns:1fr}#liste{border-right:0;border-bottom:1px solid var(--trait);max-height:38vh;overflow:auto}#fiche{padding:8px 16px 60px}.trois{grid-template-columns:1fr}.niveaux{margin-left:0;width:100%}.niveaux button{flex:1}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="nom">Agent</h1><span id="veille"></span><span id="liens"></span>
+  <div class="niveaux" id="niveaux" role="group" aria-label="Niveau de l'agent"></div>
+</header>
+<main>
+  <section id="liste" aria-label="Incidents"></section>
+  <section id="fiche"></section>
+</main>
+<dialog id="dlg"></dialog>
+<div id="message" role="status" hidden></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+// Tout texte venu d'un log ou du modèle passe par textContent : jamais de HTML venu de l'extérieur.
+function el(balise, props = {}, ...enfants) {
+  const e = document.createElement(balise);
+  for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...enfants.flat().filter(x => x !== null && x !== undefined && x !== ''));
+  return e;
+}
+const json = v => typeof v === 'string' ? v : JSON.stringify(v, null, 1);
+const heure = t => new Date(t * 1000).toLocaleTimeString('fr-FR');
+const ETATS = {en_analyse: 'analyse en cours', ouvert: 'attend une décision', action_appliquee: 'action appliquée', resolu: 'résolu'};
+const ETAPES = {detecte: 'Panne détectée', diagnostic: 'Diagnostic', refusee_par_le_code: 'Refusé par les garde-fous', email: 'Email', refusee: "Refusé par l'équipe",
+  action_appliquee: 'Action appliquée', echec_action: "Échec de l'action", resolu: 'Résolu', remplace: 'Remplacé', avis: 'Avis', repli: 'Repli'};
+const libelle = i => i.etat === 'ouvert' && (i.action ?? i.analyse?.diagnostic?.action) === 'aucune' ? 'à traiter à la main' : ETATS[i.etat] || i.etat;
+let etat = {}, choisi = location.hash.slice(1), affiche = '', minuterie;
+
+function dire(t) { $('message').textContent = t; $('message').hidden = false; clearTimeout(minuterie); minuterie = setTimeout(() => $('message').hidden = true, 6000); }
+async function api(chemin, methode = 'GET', corps) {
+  const r = await fetch(chemin, {method: methode, headers: corps ? {'Content-Type': 'application/json'} : {}, body: corps && JSON.stringify(corps)});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : `erreur ${r.status}`);
+  return d;
+}
+async function faire(bouton, f) {
+  bouton.disabled = true;
+  try { const r = await f(); if (r?.message) dire(r.message); affiche ||= ' '; await rafraichir(); } catch (e) { dire(e.message); }
+  bouton.disabled = false;
+}
+
+function tete() {
+  document.title = $('nom').textContent = etat.nom;
+  $('veille').textContent = etat.veille.ok ? 'surveillance active' : 'surveillance en erreur : ' + etat.veille.detail;
+  $('liens').replaceChildren(...Object.entries(etat.liens).map(([n, u]) => el('a', {href: u, target: '_blank', rel: 'noopener'}, 'Ouvrir ' + n)));
+  $('niveaux').replaceChildren(...Object.entries(etat.niveaux).map(([n, t]) => el('button', {type: 'button', 'aria-pressed': String(+n === etat.reglages.niveau),
+    onclick: async () => { etat.reglages = await api('/api/reglages', 'PUT', {niveau: +n}); tete(); dire(`Niveau ${n} : appliqué au prochain incident`); }}, `${n}. ${t}`)));
+}
+
+function enquete(a) {
+  const ev = a.enquete?.evenements || [];
+  if (!ev.length) return [];
+  const res = Object.fromEntries(ev.filter(e => e.type === 'resultat').map(e => [e.id, e.texte]));
+  const appels = ev.filter(e => e.type === 'appel');
+  return [el('h3', {}, `Enquête du modèle (${appels.length} appels d'outils MCP)`), el('div', {className: 'carte'},
+    appels.map((e, i) => el('details', {}, el('summary', {}, `${i + 1}. `, el('code', {}, `${e.outil}(${Object.entries(e.arguments).map(([k, v]) => `${k}=${json(v)}`).join(', ')})`)),
+      el('pre', {}, res[e.id] ?? 'en attente du résultat…'))),
+    ev.filter(e => e.type === 'limite' || e.type === 'fin').map(e => el('p', {}, el('b', {}, e.type === 'fin' ? 'Conclusion : ' : 'Limite : '), e.texte)))];
+}
+const extraits = a => !a.runbooks?.length ? [] : [el('h3', {}, 'Extraits de runbooks trouvés'), el('div', {className: 'carte'},
+  a.runbooks.map(x => el('details', {}, el('summary', {}, `${x.source}, ${x.section} `, a.diagnostic?.runbook === x.source ? el('b', {className: 'ok'}, '(suivi par le modèle)') : ''), el('pre', {}, x.extrait))),
+  el('details', {}, el('summary', {}, 'Question posée à la base'), el('pre', {}, a.question || '')))];
+
+function actionLisible(d) {
+  const p = Object.entries(d.parametres || {}).map(([k, v]) => `${k} = ${json(v)}`).join(', ');
+  return [el('b', {}, d.action), ' : ', etat.actions[d.action] || '', p ? el('span', {}, ' (', el('code', {}, p), ')') : ''];
+}
+
+function fiche(i) {
+  const a = i.analyse || {}, d = a.diagnostic || {}, possible = i.etat === 'ouvert' && d.action && d.action !== 'aucune';
+  const raison = el('input', {placeholder: 'Raison du refus (facultatif)', 'aria-label': 'Raison du refus', style: 'max-width:280px'});
+  const comp = i.comparaison || {};
+  $('fiche').replaceChildren(...[
+    el('h2', {}, i.titre),
+    el('div', {}, el('span', {className: 'etat ' + i.etat}, libelle(i)), a.niveau ? ` niveau ${a.niveau} (${etat.niveaux[a.niveau]}), ${a.modele}${a.duree_s ? `, ${a.duree_s} s` : ''}` : ''),
+    ...(a.remarques || []).map(r => el('div', {className: 'remarque'}, r)),
+    a.erreur ? el('div', {className: 'refus'}, 'Diagnostic impossible : ' + a.erreur) : null,
+    d.cause ? el('div', {className: 'carte'}, el('p', {className: 'cause'}, d.cause), el('p', {}, json(d.explication || '')),
+      el('p', {}, 'Action proposée : ', actionLisible(d)),
+      a.refus ? el('div', {className: 'refus'}, 'Refusé par les garde-fous : ' + a.refus) : null,
+      d.correction_manuelle ? el('p', {}, el('b', {}, 'À faire à la main : '), json(d.correction_manuelle)) : null,
+      d.runbook ? el('p', {}, el('b', {}, 'Runbook suivi : '), d.runbook) : null,
+      possible ? el('div', {className: 'ligne'},
+        el('button', {className: 'bouton plein', type: 'button', disabled: !!a.refus, onclick: e => faire(e.target, () => api(`/api/incidents/${i.id}/decision`, 'POST', {approuver: true}))}, 'Approuver'),
+        el('button', {className: 'bouton', type: 'button', onclick: e => faire(e.target, () => api(`/api/incidents/${i.id}/decision`, 'POST', {approuver: false, raison: raison.value}))}, 'Refuser'), raison) : null,
+      el('div', {className: 'ligne'}, 'Ce diagnostic est-il juste ?', [[1, 'Juste'], [-1, 'Faux']].map(([n, t]) =>
+        el('button', {className: 'bouton' + (i.avis === n ? ' plein' : ''), type: 'button', onclick: e => faire(e.target, () => api(`/api/incidents/${i.id}/avis`, 'POST', {note: n}))}, t))))
+      : i.etat === 'en_analyse' ? el('div', {className: 'carte'}, "Le modèle travaille. L'enquête s'affiche ici au fur et à mesure.") : null,
+    ...enquete(a), ...extraits(a),
+    el('h3', {}, 'Comparer les trois niveaux'),
+    el('div', {className: 'ligne'}, el('button', {className: 'bouton', type: 'button', disabled: i.etat === 'en_analyse',
+      onclick: e => faire(e.target, () => api(`/api/incidents/${i.id}/comparer`, 'POST'))}, 'Rejouer aux niveaux 1, 2 et 3'), 'La même panne, analysée trois fois. Rien n\'est appliqué.'),
+    Object.keys(comp).length ? el('div', {className: 'trois'}, [1, 2, 3].map(n => { const c = comp[n], x = c?.diagnostic || {};
+      return el('div', {className: 'carte'}, el('h4', {}, `${n}. ${etat.niveaux[n]}`), !c ? 'en cours…' : c.erreur ? el('span', {className: 'ko'}, c.erreur) : [
+        el('p', {}, x.cause || ''), el('p', {}, 'Action : ', actionLisible(x)), c.refus ? el('p', {className: 'ko'}, 'Garde-fous : ' + c.refus) : null,
+        (c.remarques || []).map(r => el('p', {className: 'ko'}, r)),
+        el('small', {}, `${(c.enquete?.evenements || []).filter(e => e.type === 'appel').length} appels d'outils, ${c.runbooks?.length || 0} extraits, runbook suivi : ${x.runbook || 'aucun'}, ${c.duree_s} s`)]); })) : null,
+    el('h3', {}, 'Ce que le modèle a reçu'),
+    el('div', {className: 'carte'}, el('details', {}, el('summary', {}, "L'alerte"), el('pre', {}, json(i.alerte))),
+      a.message ? el('details', {}, el('summary', {}, 'Le message complet'), el('pre', {}, a.message)) : null,
+      a.systeme ? el('details', {}, el('summary', {}, 'Le prompt système'), el('pre', {}, a.systeme)) : null,
+      a.faits ? el('details', {}, el('summary', {}, 'Les faits lus par le code (les garde-fous s\'en servent)'), el('pre', {}, json(a.faits))) : null),
+    el('h3', {}, 'Chronologie'),
+    el('ol', {className: 'fil'}, i.chronologie.map(c => el('li', {}, el('small', {}, heure(c.t) + ' '), el('b', {}, ETAPES[c.etape] || c.etape), c.detail ? ' : ' + c.detail : ''))),
+  ].filter(Boolean));
+}
+
+const CHAMPS = [['llm_api', 'Type de modèle', 'ollama, ou openai pour toute API au format OpenAI. La clé se met dans la variable LLM_CLE.', ['ollama', 'openai']], ['llm_url', 'Adresse du modèle', ''],
+  ['modele', 'Modèle', ''], ['temperature', 'Température', '0 à 1. Bas pour un diagnostic.', 'number'], ['tours', "Tours d'enquête au maximum", 'Niveaux 2 et 3.', 'number'],
+  ['extraits', 'Extraits de runbooks donnés au modèle', 'Niveau 3.', 'number'], ['consignes', "Consignes de l'équipe", 'Ajoutées au prompt, à tous les niveaux.', 'zone']];
+function reglages() {
+  const champs = Object.fromEntries(CHAMPS.map(([k, , , t]) => [k, Array.isArray(t) ? el('select', {}, t.map(o => el('option', {value: o, selected: etat.reglages[k] === o}, o)))
+    : t === 'zone' ? el('textarea', {value: etat.reglages[k]}) : el('input', {type: t || 'text', step: 'any', value: etat.reglages[k]})]));
+  const tests = el('div', {}, 'Vérification en cours…');
+  $('dlg').replaceChildren(el('h2', {}, 'Réglages'), tests, el('form', {onsubmit: async e => {
+    e.preventDefault();
+    try {
+      etat.reglages = await api('/api/reglages', 'PUT', Object.fromEntries(CHAMPS.map(([k, , , t]) => [k, t === 'number' ? +champs[k].value : champs[k].value])));
+      $('dlg').close(); dire('Réglages enregistrés');
+    } catch (x) { dire(x.message); }
+  }}, CHAMPS.map(([k, t, aide]) => el('label', {}, t, ' ', el('small', {}, aide), champs[k])),
+    el('div', {className: 'ligne'}, el('button', {className: 'bouton plein'}, 'Enregistrer'), el('button', {type: 'button', className: 'bouton', onclick: () => $('dlg').close()}, 'Fermer'))));
+  $('dlg').showModal();
+  api('/api/composants').then(c => tests.replaceChildren(...[1, 2, 3].map(n => el('p', {}, el('b', {className: c[n].ok ? 'ok' : 'ko'}, `Niveau ${n} : ${c[n].ok ? 'prêt' : 'pas prêt'}`), ' ', String(c[n].detail)))), e => tests.textContent = e.message);
+}
+
+async function rafraichir() {
+  const l = await api('/api/incidents');
+  if (!l.some(i => i.id === choisi)) choisi = l[0]?.id || '';
+  $('liste').replaceChildren(el('div', {className: 'outils'}, el('button', {className: 'bouton', type: 'button', onclick: reglages}, 'Réglages et vérifications')),
+    ...l.map(i => el('button', {type: 'button', 'aria-current': String(i.id === choisi), onclick: () => { location.hash = choisi = i.id; affiche = ''; rafraichir(); }},
+      el('b', {}, i.titre), el('span', {className: 'etat ' + i.etat}, libelle(i)), el('small', {}, ` ${heure(i.debut)}${i.action ? ', ' + i.action : ''}`))));
+  if (!choisi) return $('fiche').replaceChildren(el('h2', {}, 'Aucun incident'), el('p', {}, `Provoquez une panne avec ./pannes.sh : elle apparaît ici en moins d'une minute.`));
+  const i = await api('/api/incidents/' + choisi), brut = JSON.stringify(i);
+  // on ne redessine que si quelque chose a changé, et jamais pendant que quelqu'un écrit ; les blocs ouverts restent ouverts
+  if (brut === affiche || (affiche && $('fiche').contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return;
+  const ouverts = !affiche ? [] : [...$('fiche').querySelectorAll('details[open] > summary')].map(s => s.textContent);
+  fiche(i); affiche = brut;
+  $('fiche').querySelectorAll('details > summary').forEach(s => { if (ouverts.includes(s.textContent)) s.parentNode.open = true; });
+}
+window.addEventListener('hashchange', () => { choisi = location.hash.slice(1); affiche = ''; rafraichir(); });
+(async () => {
+  try { etat = await api('/api/etat'); tete(); await rafraichir(); } catch (e) { dire(e.message); }
+  setInterval(async () => { try { if (!$('dlg').open) { etat = await api('/api/etat'); tete(); await rafraichir(); } } catch (e) { dire(e.message); } }, 4000);
+})();
+</script>
+</body>
+</html>

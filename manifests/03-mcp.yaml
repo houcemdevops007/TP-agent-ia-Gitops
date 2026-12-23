@@ -1,0 +1,60 @@
+# Niveau 2 — le serveur MCP. Même image que l'agent, autre commande, et un compte qui ne peut que lire.
+#   sed "s#IMAGE_AGENT#$IMAGE#" manifests/03-mcp.yaml | kubectl apply -f -
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: mcp-lecture, namespace: agent-gitops}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: mcp-lecture, namespace: argocd}
+rules:
+  - {apiGroups: [argoproj.io], resources: [applications], verbs: [get, list]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: mcp-lecture, namespace: argocd}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: mcp-lecture}
+subjects: [{kind: ServiceAccount, name: mcp-lecture, namespace: agent-gitops}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: mcp-lecture, namespace: gitops-demo}
+rules:                                                        # pas de « secrets » dans cette liste
+  - {apiGroups: [""], resources: [pods, pods/log, services, configmaps, events], verbs: [get, list]}
+  - {apiGroups: [apps], resources: [deployments], verbs: [get, list]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: mcp-lecture, namespace: gitops-demo}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: mcp-lecture}
+subjects: [{kind: ServiceAccount, name: mcp-lecture, namespace: agent-gitops}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: mcp, namespace: agent-gitops}
+spec:
+  selector: {matchLabels: {app: mcp}}
+  template:
+    metadata: {labels: {app: mcp}}
+    spec:
+      serviceAccountName: mcp-lecture
+      imagePullSecrets: [{name: harbor}]
+      securityContext: {runAsNonRoot: true, runAsUser: 65534}
+      containers:
+        - name: mcp
+          image: IMAGE_AGENT
+          command: ["python", "-m", "mcp_serveur.serveur"]
+          env:                                                # pas de jeton Gitea ici : le dépôt est lu sans compte
+            - {name: GITEA_URL, value: "http://gitea:3000"}
+            - {name: GITEA_DEPOT, value: formation/gitops}
+          ports: [{containerPort: 8080}]
+          readinessProbe: {tcpSocket: {port: 8080}, periodSeconds: 5}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          resources: {requests: {cpu: 20m, memory: 128Mi}, limits: {memory: 256Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: mcp, namespace: agent-gitops}
+spec:                                                         # ClusterIP : visible seulement dans le cluster
+  selector: {app: mcp}
+  ports: [{port: 8080, targetPort: 8080}]
