@@ -156,6 +156,36 @@ def test_reponse_du_modele():
     assert runbooks.citation("invente.md", [{"source": "gitops-01.md"}]) is None
 
 
+class FauxModele:
+    """Répond les textes donnés, l'un après l'autre, et garde les messages reçus."""
+    def __init__(self, *textes):
+        self.textes, self.recus = list(textes), []
+
+    def invoke(self, messages, config=None):
+        self.recus.append([m.content for m in messages])
+        return type("R", (), {"content": self.textes.pop(0)})()
+
+
+MAUVAIS, BON = '{"cause": "délai", "action": "x1"}', '{"cause": "image", "action": "x2"}'
+GARDE = lambda d: "erreur dans Git" if d["action"] == "x1" else ""  # noqa: E731
+
+
+@pytest.mark.parametrize("seconde, attendue", [(BON, "x2"), (MAUVAIS, "x1"), ("illisible", "x1")])
+def test_un_refus_est_explique_une_seule_fois_au_modele(monkeypatch, seconde, attendue):
+    """Le modèle apprend pourquoi il est refusé, puis décide. Si sa seconde réponse n'est pas meilleure, le refus reste affiché."""
+    faux, refusees = FauxModele(MAUVAIS, seconde), []
+    monkeypatch.setattr(llm, "moteur", lambda *a, **k: faux)
+    d = llm.diagnostiquer("s", "m", {}, ("x1", "x2"), None, GARDE, refusees)
+    assert d["action"] == attendue and len(faux.recus) == 2 and "erreur dans Git" in faux.recus[1][-1]
+    assert refusees == [{"action": "x1", "raison": "erreur dans Git"}]
+
+
+def test_une_bonne_reponse_ne_coute_qu_un_appel(monkeypatch):
+    faux = FauxModele(BON)
+    monkeypatch.setattr(llm, "moteur", lambda *a, **k: faux)
+    assert llm.diagnostiquer("s", "m", {}, ("x1", "x2"), None, GARDE, [])["action"] == "x2" and len(faux.recus) == 1
+
+
 def test_runbooks_decoupables():
     for f in (RACINE / "runbooks").glob("*.md"):
         sections = [m[2] for m in runbooks.decouper(f.name, f.read_text(encoding="utf-8"))]

@@ -44,11 +44,16 @@ def analyser(alerte: dict, r: dict, suivre=lambda a: None) -> dict:
                 message += "\n\n" + runbooks.pour_le_prompt(a["runbooks"])
         a["message"], a["systeme"] = message, prompt_systeme(r)
         suivre(a)
+        refusees = []
+
+        def controler(d):
+            return "" if d["action"] == "aucune" else domaine.valider(d["action"], d["parametres"], faits)
         try:
-            d = a["diagnostic"] = llm.diagnostiquer(a["systeme"], message, r, domaine.ACTIONS, rappels)
+            d = a["diagnostic"] = llm.diagnostiquer(a["systeme"], message, r, domaine.ACTIONS, rappels, controler, refusees)
+            if refusees:
+                a["remarques"].append(f"première proposition refusée ({refusees[0]['action']} : {refusees[0]['raison']}) ; le modèle a répondu une seconde fois")
             d["runbook"] = runbooks.citation(d.get("runbook"), a["runbooks"])
-            if d["action"] != "aucune":
-                a["refus"] = domaine.valider(d["action"], d["parametres"], faits)      # le code vérifie, il ne corrige pas
+            a["refus"] = controler(d)      # le code vérifie et peut faire répondre une fois de plus ; il ne corrige jamais lui-même
         except Exception as e:
             a["erreur"] = f"{type(e).__name__} : {str(e)[:300]}"
         conclure({"diagnostic": a["diagnostic"], "refus": a["refus"], "erreur": a.get("erreur", "")})

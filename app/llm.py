@@ -44,10 +44,12 @@ def lire_json(texte: str) -> dict:
     return trouve
 
 
-def diagnostiquer(systeme: str, message: str, r: dict, actions, rappels: list | None = None) -> dict:
-    """Un diagnostic structuré. Une réponse inutilisable est renvoyée une fois au modèle avec l'erreur."""
+def diagnostiquer(systeme: str, message: str, r: dict, actions, rappels: list | None = None, controler=None, refusees: list | None = None) -> dict:
+    """Un diagnostic structuré. Une réponse inutilisable, ou une action refusée par les garde-fous, est renvoyée UNE fois au modèle avec la raison.
+
+    controler(diagnostic) : les garde-fous, renvoient la raison du refus ou une chaîne vide. refusees : reçoit la première proposition refusée."""
     from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-    messages, m = [SystemMessage(systeme), HumanMessage(message)], moteur(r, json_seul=True)
+    premier, messages, m = None, [SystemMessage(systeme), HumanMessage(message)], moteur(r, json_seul=True)
     for essai in (1, 2):
         texte = texte_de(m.invoke(messages, config={"callbacks": rappels or [], "run_name": "diagnostic"}).content)
         try:
@@ -57,8 +59,17 @@ def diagnostiquer(systeme: str, message: str, r: dict, actions, rappels: list | 
             if not str(d.get("cause") or "").strip():
                 raise ValueError("le champ « cause » est vide")
             d["parametres"] = d["parametres"] if isinstance(d.get("parametres"), dict) else {}
+            if essai == 1 and controler and (refus := controler(d)):
+                premier = d
+                if refusees is not None:
+                    refusees.append({"action": d["action"], "raison": refus})
+                messages += [AIMessage(texte), HumanMessage(f"Action « {d['action']} » refusée par les garde-fous : {refus}. Relis les FAITS : ta cause est-elle prouvée, "
+                                                            "ou est-ce seulement un effet ? Renvoie le JSON complet, avec une autre action ou d'autres paramètres. « aucune » si rien ne convient.")]
+                continue
             return d
         except ValueError as e:
             if essai == 2:
+                if premier:                     # la seconde réponse est illisible : on garde la première, avec son refus
+                    return premier
                 raise
             messages += [AIMessage(texte), HumanMessage(f"Réponse refusée : {e}. Renvoie uniquement le JSON corrigé.")]

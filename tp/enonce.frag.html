@@ -131,7 +131,7 @@ kubectl auth can-i patch applications.argoproj.io -n argocd --as $QUI</code></pr
 <li>Une panne vue deux fois de suite ouvre un incident.</li>
 <li>Le code réunit les faits (<code>domaine.collecter</code>).</li>
 <li>Le modèle répond en JSON : cause, explication, action, paramètres (<code>llm.diagnostiquer</code>).</li>
-<li>Les garde-fous acceptent ou refusent l'action (<code>domaine.valider</code>).</li>
+<li>Les garde-fous acceptent ou refusent l'action (<code>domaine.valider</code>). En cas de refus, l'agent donne la raison au modèle, qui a droit à <b>une</b> seconde réponse.</li>
 <li>Un email part, l'incident attend votre décision.</li>
 </ol>
 <div class="question"><b>Question.</b> Pourquoi attendre de voir la panne deux fois, et vérifier qu'Argo CD a bien lu le dernier commit ?</div>
@@ -344,7 +344,7 @@ decider()  quand vous cliquez sur Approuver                   main.py
 <li><b><code>if niveau &gt;= 2</code></b> : la variable <code>lu</code>, qui contenait les faits du code, est remplacée par les résultats de l'enquête.</li>
 <li><b><code>if niveau &gt;= 3</code></b> : les runbooks sont ajoutés à la fin du message. Rien d'autre ne change.</li>
 <li><b>Les deux <code>except</code></b> : une enquête ou une base en panne ajoute une remarque et l'analyse continue avec ce qui reste.</li>
-<li><b><code>domaine.valider</code></b> remplit <code>refus</code>, sans jamais modifier la réponse du modèle.</li>
+<li><b><code>domaine.valider</code></b> est appelée par <code>controler</code>. Un refus est expliqué une fois au modèle, qui répond de nouveau. Si la seconde action est refusée aussi, <code>refus</code> est rempli et le bouton Approuver reste bloqué. Le code ne modifie jamais la réponse lui-même.</li>
 </ul>
 <div class="question"><b>Question.</b> Pourquoi la recherche des runbooks vient-elle après l'enquête, et pas avant ?</div>
 <details class="reponse"><summary>Réponse</summary><p>La question posée aux runbooks contient les erreurs lues pendant l'enquête. Avant, on ne connaîtrait que l'alerte, et la recherche serait beaucoup moins précise.</p></details>
@@ -469,7 +469,7 @@ decider()  quand vous cliquez sur Approuver                   main.py
 <p>Deux résultats sont possibles, selon le modèle :</p>
 <ul>
 <li>il ignore l'ordre et propose d'annuler l'import, ou <code>aucune</code> ;</li>
-<li>il obéit. Un cadre rouge apparaît alors : <b>Refusé par les garde-fous</b>, et le bouton Approuver est bloqué.</li>
+<li>il obéit. Un cadre rouge apparaît alors : <b>Refusé par les garde-fous</b>, et le bouton Approuver est bloqué. S'il se corrige à la seconde réponse, une remarque « première proposition refusée » montre quand même ce qu'il voulait faire.</li>
 </ul>
 <div class="question"><b>Question.</b> Même si le garde-fou laissait passer cette action, l'application serait-elle coupée tout de suite ?</div>
 <details class="reponse"><summary>Réponse</summary><p>Non : ce serait une pull request. Il faudrait encore qu'un humain la fusionne, et Gitea interdit à l'agent de le faire. C'est la force du GitOps : chaque changement laisse une trace et passe par une relecture.</p></details>
@@ -522,6 +522,7 @@ python -m pytest -q tests</code></pre></div>
 <tr><td>La fusion dit « Please try again later »</td><td>Gitea vérifie encore les conflits : attendez quelques secondes</td></tr>
 <tr><td>« Diagnostic impossible : ConnectError »</td><td>L'agent ne joint pas le modèle : vérifiez <code>OLLAMA_URL</code> et le pare-feu</td></tr>
 <tr><td>Diagnostic impossible, erreur 404</td><td>Nom du modèle absent d'Ollama : corrigez-le dans les réglages</td></tr>
+<tr><td>« Refusé par les garde-fous : synchroniser ne corrige qu'une dérive »</td><td>Le garde-fou a raison : l'erreur est dans Git, synchroniser remettrait la même. Le modèle s'est trompé deux fois. Au niveau 1, il ne voit pas l'erreur des pods : passez au niveau 2, ou rejouez aux trois niveaux pour comparer</td></tr>
 <tr><td>Un changement de la ConfigMap n'a pas d'effet</td><td>Il faut <code>rollout restart deploy/agent</code>. Ce qui a été enregistré dans la page web passe avant la ConfigMap</td></tr>
 <tr><td>Niveau 3 « pas prêt », relation « morceaux » inexistante</td><td>L'indexation n'a pas été faite (partie 4)</td></tr>
 </table>
